@@ -13,10 +13,13 @@ import {
   addMyDripper,
   addMyFilter,
   closeSetupSheet,
+  getLastGrindIndex,
   myBeansSignal,
   myDrippersSignal,
   myFiltersSignal,
+  myLastGrindByGrinderSignal,
   myLastSetupSignal,
+  setLastGrindIndex,
   setupSheetRecipeSignal,
   startPourSession,
 } from "../../shared/stores/pour-studio.store";
@@ -49,8 +52,9 @@ export class PourSetupSheet extends SignalWatcher(LitElement) {
       this._addingDripper = false;
       this._addingFilter = false;
       const last = myLastSetupSignal.value;
+      void myLastGrindByGrinderSignal.value;
       const grinder = getGrinderById(last.grinderId);
-      const grindIndex = Math.max(0, Math.min(grinder.steps.length - 1, last.grindIndex));
+      const grindIndex = getLastGrindIndex(grinder.id);
       this._draft = {
         ...last,
         grinderId: grinder.id,
@@ -120,10 +124,17 @@ export class PourSetupSheet extends SignalWatcher(LitElement) {
             ? html`
                 <div class="sheet-body">
                   <div class="header">
-                    <div>
+                    <div class="header-main">
                       <div class="title">${recipe.title}</div>
-                      <div class="subtitle" translate="no">
-                        원두 ${recipe.dose}g · 권장 물온도 ${recipe.temp}
+                      <div class="recipe-meta-row" translate="no">
+                        <span class="recipe-meta-chip">
+                          <span class="meta-k">원두</span>
+                          <span class="meta-v">${recipe.dose}g</span>
+                        </span>
+                        <span class="recipe-meta-chip">
+                          <span class="meta-k">권장 물온도</span>
+                          <span class="meta-v">${recipe.temp}</span>
+                        </span>
                       </div>
                     </div>
                     <button
@@ -234,9 +245,11 @@ export class PourSetupSheet extends SignalWatcher(LitElement) {
                         .value="${grinder.id}"
                         @change="${(e: Event) => {
                           const nextGrinder = getGrinderById((e.target as HTMLSelectElement).value);
+                          const nextIdx = getLastGrindIndex(nextGrinder.id);
+                          setLastGrindIndex(nextGrinder.id, nextIdx);
                           this._patchDraft({
                             grinderId: nextGrinder.id,
-                            grindIndex: nextGrinder.defaultIndex,
+                            grindIndex: nextIdx,
                           });
                         }}"
                       >
@@ -253,7 +266,11 @@ export class PourSetupSheet extends SignalWatcher(LitElement) {
                           type="button"
                           class="step-btn"
                           @click="${() => {
-                            if (idx > 0) this._patchDraft({ grindIndex: idx - 1 });
+                            if (idx > 0) {
+                              const nextIdx = idx - 1;
+                              setLastGrindIndex(grinder.id, nextIdx);
+                              this._patchDraft({ grindIndex: nextIdx });
+                            }
                           }}"
                         >
                           −
@@ -261,11 +278,7 @@ export class PourSetupSheet extends SignalWatcher(LitElement) {
                         <div class="stepper-value">
                           <span>${grinder.steps[idx]}</span>
                           <span class="stepper-sub">
-                            ${
-                              grinder.showClickIndex
-                                ? `${idx + 1}/${grinder.steps.length} 단계`
-                                : `${idx + 1}/${grinder.steps.length} 클릭`
-                            }
+                            ${idx + 1}/${grinder.steps.length} ${grinder.unit || "단계"}
                           </span>
                         </div>
                         <button
@@ -273,7 +286,9 @@ export class PourSetupSheet extends SignalWatcher(LitElement) {
                           class="step-btn"
                           @click="${() => {
                             if (idx < grinder.steps.length - 1) {
-                              this._patchDraft({ grindIndex: idx + 1 });
+                              const nextIdx = idx + 1;
+                              setLastGrindIndex(grinder.id, nextIdx);
+                              this._patchDraft({ grindIndex: nextIdx });
                             }
                           }}"
                         >
@@ -288,8 +303,10 @@ export class PourSetupSheet extends SignalWatcher(LitElement) {
                         step="1"
                         .value="${String(idx)}"
                         @input="${(e: Event) => {
+                          const nextIdx = Number((e.target as HTMLInputElement).value);
+                          setLastGrindIndex(grinder.id, nextIdx);
                           this._patchDraft({
-                            grindIndex: Number((e.target as HTMLInputElement).value),
+                            grindIndex: nextIdx,
                           });
                         }}"
                       />

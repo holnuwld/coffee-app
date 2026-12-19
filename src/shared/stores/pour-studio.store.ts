@@ -59,6 +59,10 @@ export const myLastSetupSignal = persistentSignal<IBrewSetupDraft>(
   { ...DEFAULT_LAST_SETUP },
   { key: "pour-last-setup" },
 );
+export const myLastGrindByGrinderSignal = persistentSignal<Record<string, number>>(
+  {},
+  { key: "pour-last-grind-by-grinder" },
+);
 export const myBrewLogsSignal = persistentSignal<IMyBrewLog[]>([], {
   key: "pour-my-brew-logs",
 });
@@ -68,9 +72,42 @@ export const activePourRecipeSignal = signal<IMyBrewRecipe | null>(null);
 export const activePourSetupSignal = signal<IBrewSetupDraft | null>(null);
 export const pourPhaseSignal = signal<PourSessionPhase>("idle");
 export const pourElapsedSecondsSignal = signal(0);
+export const pourFinalWeightSignal = signal(0);
 export const pourSamplesSignal = signal<IPourChartSample[]>([]);
 export const setupSheetRecipeSignal = signal<IMyBrewRecipe | null>(null);
 export const finishSheetOpenSignal = signal(false);
+
+const clampGrindIndex = (grinderId: string, index: number): number => {
+  const grinder = getGrinderById(grinderId);
+  return Math.max(0, Math.min(grinder.steps.length - 1, index));
+};
+
+export const getLastGrindIndex = (grinderId: string): number => {
+  const grinder = getGrinderById(grinderId);
+  const saved = myLastGrindByGrinderSignal.value[grinder.id];
+  if (typeof saved === "number" && Number.isFinite(saved)) {
+    return clampGrindIndex(grinder.id, saved);
+  }
+  const last = myLastSetupSignal.value;
+  if (last.grinderId === grinder.id && Number.isFinite(last.grindIndex)) {
+    return clampGrindIndex(grinder.id, last.grindIndex);
+  }
+  return grinder.defaultIndex;
+};
+
+export const setLastGrindIndex = (grinderId: string, grindIndex: number): void => {
+  const grinder = getGrinderById(grinderId);
+  const clamped = clampGrindIndex(grinder.id, grindIndex);
+  myLastGrindByGrinderSignal.value = {
+    ...myLastGrindByGrinderSignal.value,
+    [grinder.id]: clamped,
+  };
+  myLastSetupSignal.value = {
+    ...myLastSetupSignal.value,
+    grinderId: grinder.id,
+    grindIndex: clamped,
+  };
+};
 
 const MAX_POUR_SAMPLES = 600;
 
@@ -86,8 +123,8 @@ const clearElapsedInterval = (): void => {
   }
 };
 
-const startAutoTimerAt = (nowMs: number, weightGrams: number, flowRate: number): void => {
-  if (pourPhaseSignal.value === "running") return;
+const startPourTimerAt = (nowMs: number, weightGrams: number, flowRate: number): void => {
+  if (pourPhaseSignal.peek() === "running") return;
   pourPhaseSignal.value = "running";
   brewStartedAtMs = nowMs;
   pourElapsedSecondsSignal.value = 0;
@@ -97,6 +134,16 @@ const startAutoTimerAt = (nowMs: number, weightGrams: number, flowRate: number):
   elapsedInterval = setInterval(() => {
     pourElapsedSecondsSignal.value = Math.max(0, Math.floor((Date.now() - brewStartedAtMs) / 1000));
   }, 250);
+};
+
+export const startPourTimerManual = (): void => {
+  if (!activePourRecipeSignal.value || pourPhaseSignal.value === "running") return;
+  const latest = latestScaleReadingSignal.value;
+  startPourTimerAt(
+    Date.now(),
+    latest?.weightGrams ?? 0,
+    latest?.flowRateGramsPerSecond ?? 0,
+  );
 };
 
 /**
@@ -112,12 +159,12 @@ export const processScaleWeightForPour = (
   flowRate: number,
   nowMs: number = Date.now(),
 ): void => {
-  if (!activePourRecipeSignal.value) {
+  if (!activePourRecipeSignal.peek()) {
     prevWeightGrams = weightGrams;
     return;
   }
 
-  const phase = pourPhaseSignal.value;
+  const phase = pourPhaseSignal.peek();
   if (phase === "stopped") {
     prevWeightGrams = weightGrams;
     return;
@@ -133,7 +180,7 @@ export const processScaleWeightForPour = (
       armedBaseWeight = 0;
       return;
     }
-    if (phase === "running" && pourElapsedSecondsSignal.value <= 3) {
+    if (phase === "running" && pourElapsedSecondsSignal.peek() <= 3) {
       clearElapsedInterval();
       pourPhaseSignal.value = "armed";
       armedBaseWeight = 0;
@@ -143,17 +190,17 @@ export const processScaleWeightForPour = (
     }
   }
 
-  if (pourPhaseSignal.value === "armed") {
+  if (pourPhaseSignal.peek() === "armed") {
     const delta = weightGrams - armedBaseWeight;
     if (delta >= 1.5 || (flowRate >= 1.0 && delta >= 1.0)) {
-      startAutoTimerAt(nowMs, weightGrams, flowRate);
+      startPourTimerAt(nowMs, weightGrams, flowRate);
       return;
     }
   }
 
-  if (pourPhaseSignal.value === "running") {
+  if (pourPhaseSignal.peek() === "running") {
     const t = Math.max(0, (nowMs - brewStartedAtMs) / 1000);
-    const next = [...pourSamplesSignal.value, { t, w: weightGrams, f: Math.max(0, flowRate) }];
+    const next = [...pourSamplesSignal.peek(), { t, w: weightGrams, f: Math.max(0, flowRate) }];
     pourSamplesSignal.value = next.slice(-MAX_POUR_SAMPLES);
   }
 };
@@ -192,14 +239,18 @@ export const closeSetupSheet = (): void => {
 };
 
 export const startPourSession = (recipe: IMyBrewRecipe, setup: IBrewSetupDraft): void => {
-  myLastSetupSignal.value = { ...setup };
+  const clamped = clampGrindIndex(setup.grinderId, setup.grindIndex);
+  const normalizedSetup: IBrewSetupDraft = { ...setup, grindIndex: clamped };
+  myLastSetupSignal.value = normalizedSetup;
+  setLastGrindIndex(normalizedSetup.grinderId, clamped);
   activePourRecipeSignal.value = recipe;
-  activePourSetupSignal.value = { ...setup };
+  activePourSetupSignal.value = normalizedSetup;
   setupSheetRecipeSignal.value = null;
   finishSheetOpenSignal.value = false;
 
   clearElapsedInterval();
   pourElapsedSecondsSignal.value = 0;
+  pourFinalWeightSignal.value = 0;
   pourSamplesSignal.value = [];
 
   const currentWeight = latestScaleReadingSignal.value?.weightGrams ?? 0;
@@ -227,6 +278,7 @@ export const tareAndArmPour = async (): Promise<void> => {
 export const resetPourSession = (): void => {
   clearElapsedInterval();
   pourElapsedSecondsSignal.value = 0;
+  pourFinalWeightSignal.value = 0;
   pourSamplesSignal.value = [];
   finishSheetOpenSignal.value = false;
 
@@ -248,11 +300,29 @@ export const exitPourSession = (): void => {
   finishSheetOpenSignal.value = false;
   pourPhaseSignal.value = "idle";
   pourElapsedSecondsSignal.value = 0;
+  pourFinalWeightSignal.value = 0;
   pourSamplesSignal.value = [];
   navigateTo("/");
 };
 
 export const openFinishSheet = (): void => {
+  if (pourPhaseSignal.value !== "stopped") {
+    if (pourPhaseSignal.value === "running" && brewStartedAtMs > 0) {
+      pourElapsedSecondsSignal.value = Math.max(
+        0,
+        Math.floor((Date.now() - brewStartedAtMs) / 1000),
+      );
+    }
+    const latestWeight = latestScaleReadingSignal.value?.weightGrams;
+    const samples = pourSamplesSignal.value;
+    const capturedWeight =
+      latestWeight !== undefined
+        ? latestWeight
+        : samples.length > 0
+          ? samples[samples.length - 1].w
+          : 0;
+    pourFinalWeightSignal.value = Math.max(0, Number(capturedWeight.toFixed(1)));
+  }
   clearElapsedInterval();
   pourPhaseSignal.value = "stopped";
   finishSheetOpenSignal.value = true;
@@ -295,6 +365,7 @@ export const savePourBrewLog = (input: ISavePourBrewInput): IMyBrewLog | null =>
   finishSheetOpenSignal.value = false;
   pourPhaseSignal.value = "idle";
   pourElapsedSecondsSignal.value = 0;
+  pourFinalWeightSignal.value = 0;
   pourSamplesSignal.value = [];
   navigateTo("/saved");
   return log;
@@ -333,8 +404,11 @@ export const __resetPourStudioForTests = (): void => {
   activePourSetupSignal.value = null;
   pourPhaseSignal.value = "idle";
   pourElapsedSecondsSignal.value = 0;
+  pourFinalWeightSignal.value = 0;
   pourSamplesSignal.value = [];
   setupSheetRecipeSignal.value = null;
   finishSheetOpenSignal.value = false;
+  myLastSetupSignal.value = { ...DEFAULT_LAST_SETUP };
+  myLastGrindByGrinderSignal.value = {};
   myBrewLogsSignal.value = [];
 };

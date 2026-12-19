@@ -16,9 +16,9 @@ import {
   exitPourSession,
   finishSheetOpenSignal,
   pourElapsedSecondsSignal,
+  pourFinalWeightSignal,
   savePourBrewLog,
 } from "../../shared/stores/pour-studio.store";
-import { latestScaleReadingSignal } from "../../shared/stores/telemetry.store";
 import { PourFinishSheetStyles } from "./pour-finish-sheet.styles";
 
 export class PourFinishSheet extends SignalWatcher(LitElement) {
@@ -26,6 +26,7 @@ export class PourFinishSheet extends SignalWatcher(LitElement) {
 
   @state() private _wasOpen = false;
   @state() private _editedElapsedSec = 0;
+  @state() private _weightText = "0.0";
   @state() private _grindNext: GrindNextDirection = "keep";
   @state() private _tags: string[] = [];
   @state() private _rating = 4;
@@ -34,6 +35,7 @@ export class PourFinishSheet extends SignalWatcher(LitElement) {
   private _syncOnOpen(isOpen: boolean): void {
     if (isOpen && !this._wasOpen) {
       this._editedElapsedSec = Math.max(0, Math.round(pourElapsedSecondsSignal.value));
+      this._weightText = Math.max(0, pourFinalWeightSignal.value).toFixed(1);
       this._grindNext = "keep";
       this._tags = [];
       this._rating = 4;
@@ -64,11 +66,16 @@ export class PourFinishSheet extends SignalWatcher(LitElement) {
       : [...this._tags, tag];
   }
 
+  private _parseWeight(): number {
+    const parsed = Number.parseFloat(this._weightText);
+    if (!Number.isFinite(parsed) || parsed < 0) return 0;
+    return Number(parsed.toFixed(1));
+  }
+
   private _handleSave(): void {
-    const finalWeight = latestScaleReadingSignal.value?.weightGrams ?? 0;
     savePourBrewLog({
       elapsedSec: this._editedElapsedSec,
-      finalWeight,
+      finalWeight: this._parseWeight(),
       grindNext: this._grindNext,
       tags: this._tags,
       rating: this._rating,
@@ -82,7 +89,6 @@ export class PourFinishSheet extends SignalWatcher(LitElement) {
 
     const recipe = activePourRecipeSignal.value;
     const setup = activePourSetupSignal.value;
-    const finalWeight = latestScaleReadingSignal.value?.weightGrams ?? 0;
     const mins = Math.floor(this._editedElapsedSec / 60);
     const secs = this._editedElapsedSec % 60;
 
@@ -155,8 +161,21 @@ export class PourFinishSheet extends SignalWatcher(LitElement) {
                       </div>
                     </div>
                     <div class="stat-card">
-                      <span class="stat-label">추출 무게</span>
-                      <span class="stat-val">${finalWeight.toFixed(1)} g</span>
+                      <span class="stat-label">추출 무게 (완료 시점)</span>
+                      <div class="weight-editor">
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          class="weight-input"
+                          aria-label="추출 무게"
+                          .value="${this._weightText}"
+                          @input="${(e: Event) => {
+                            this._weightText = (e.target as HTMLInputElement).value;
+                          }}"
+                        />
+                        <span class="weight-unit">g</span>
+                      </div>
                     </div>
                   </div>
 

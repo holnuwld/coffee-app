@@ -76,6 +76,35 @@ export const PourFinishSheetStyles = css`
     letter-spacing: -0.02em;
   }
 
+  .weight-editor {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .weight-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--brew-color-outline-variant);
+    border-radius: 8px;
+    padding: 5px 6px;
+    text-align: right;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--brew-color-on-surface);
+    background: var(--brew-color-surface);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .weight-unit {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--brew-color-on-surface-variant);
+    flex-shrink: 0;
+  }
+
   .time-editor {
     display: flex;
     align-items: center;

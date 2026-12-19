@@ -55,6 +55,7 @@ import {
   pourPhaseSignal,
   pourSamplesSignal,
   resetPourSession,
+  startPourTimerManual,
   tareAndArmPour,
 } from "../../shared/stores/pour-studio.store";
 import {
@@ -495,13 +496,13 @@ export class TimerPage extends SignalWatcher(LitElement) {
     let stepCardClass = "step-card";
     let stepBadge = "대기";
     let stepMain = `${step.label}${step.delta > 0 ? ` · +${step.delta}g → ${step.target}g` : ""}`;
-    let stepSub = "원두 투입 후 [영점(Tare)] → 물을 부으면 자동 시작";
+    let stepSub = "물을 부어 자동 시작하거나 [시작] 버튼으로 수동 시작";
 
     if (phase === "armed") {
       stepCardClass = "step-card armed";
       stepBadge = "자동 시작 대기";
       stepMain = `첫 단계: ${step.label}${step.delta > 0 ? ` (+${step.delta}g)` : ""}`;
-      stepSub = "물을 부으면 타이머가 자동으로 시작됩니다";
+      stepSub = "물을 부으면 자동 시작 · 또는 [시작] 버튼 누르기";
     } else if (isUpcomingAlert && next) {
       const nextDelta = next.delta > 0 ? ` (+${next.delta}g → ${next.target}g)` : "";
       stepCardClass = "step-card upcoming-alert";
@@ -510,9 +511,17 @@ export class TimerPage extends SignalWatcher(LitElement) {
       stepSub = next.note;
     } else if (phase === "running" || phase === "stopped") {
       stepCardClass = "step-card running";
-      stepBadge = remaining !== null ? `남은 ${this._formatMmSs(remaining)}` : "완료 단계";
+      if (remaining !== null) {
+        stepBadge = `남은 ${this._formatMmSs(remaining)}`;
+        stepSub = step.note;
+      } else {
+        stepBadge =
+          elapsedSec > recipe.totalTime
+            ? `+${this._formatMmSs(elapsedSec - recipe.totalTime)}`
+            : "완료 단계";
+        stepSub = "타이머 계속 진행 중 · 추출이 끝나면 [완료 · 저장]을 누르세요";
+      }
       stepMain = `${step.label}${step.delta > 0 ? ` · +${step.delta}g → ${step.target}g` : ""}`;
-      stepSub = step.note;
     }
 
     const pct = Math.min(100, Math.max(0, (weight / step.target) * 100));
@@ -604,7 +613,15 @@ export class TimerPage extends SignalWatcher(LitElement) {
 
           <div class="pour-controls">
             <button type="button" class="pour-ctrl-btn" @click="${tareAndArmPour}">
-              ${phase === "armed" ? "영점 완료" : "영점 (Tare)"}
+              ${phase === "armed" ? "영점✓" : "영점"}
+            </button>
+            <button
+              type="button"
+              class="pour-ctrl-btn primary"
+              ?disabled="${phase === "running"}"
+              @click="${startPourTimerManual}"
+            >
+              ${phase === "running" ? "진행 중" : "시작"}
             </button>
             <button
               type="button"
@@ -612,7 +629,7 @@ export class TimerPage extends SignalWatcher(LitElement) {
               ?disabled="${!canFinish}"
               @click="${openFinishSheet}"
             >
-              종료 · 저장
+              완료 · 저장
             </button>
             <button type="button" class="pour-ctrl-btn ghost" @click="${resetPourSession}">
               리셋

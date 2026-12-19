@@ -488,19 +488,20 @@ export const TimerPageStyles = css`
 
   .pour-controls {
     display: grid;
-    grid-template-columns: 1fr 1.35fr 0.75fr;
-    gap: 8px;
+    grid-template-columns: 0.85fr 0.95fr 1.45fr 0.75fr;
+    gap: 6px;
   }
 
   .pour-ctrl-btn {
     appearance: none;
     border: 1px solid var(--brew-color-outline-variant);
     border-radius: 12px;
-    padding: 12px 10px;
+    padding: 12px 6px;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
     background: var(--brew-color-surface);
     color: var(--brew-color-on-surface);
   }

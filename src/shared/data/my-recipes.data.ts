@@ -72,12 +72,11 @@ export interface IMyBrewLog {
   createdAt: number;
 }
 
-/** Fellow Ode 1 (SSP MPv2) discrete 41-step scale: 1, 1.1, 1.2, 1.3, 2, ..., 10.3, 11 (index 24 = "7", 25th step). */
+/** Fellow Ode 1 (SSP MPv2) discrete 31-step scale: 1, 1.3, 1.6, 2, ..., 6, 6.3, 6.6, 7, ..., 10.6, 11 (index 18 = "7"). */
 export const ODE_SSP_STEPS: string[] = (() => {
   const steps: string[] = [];
   for (let i = 1; i <= 10; i++) {
-    steps.push(String(i));
-    steps.push(`${i}.1`, `${i}.2`, `${i}.3`);
+    steps.push(String(i), `${i}.3`, `${i}.6`);
   }
   steps.push("11");
   return steps;
@@ -88,9 +87,9 @@ export const GRINDERS: IGrinderSpec[] = [
     id: "ode1-ssp",
     name: "펠로우 오드1 (SSP MPv2)",
     steps: ODE_SSP_STEPS,
-    defaultIndex: 24,
-    unit: "단계",
-    showClickIndex: true,
+    defaultIndex: 18,
+    unit: "",
+    showClickIndex: false,
   },
   {
     id: "c40-tiger",
@@ -278,7 +277,10 @@ export const formatGrindDisplay = (grinderId: string, grindIndex: number): strin
   const grinder = getGrinderById(grinderId);
   const clamped = Math.max(0, Math.min(grinder.steps.length - 1, grindIndex));
   const value = grinder.steps[clamped];
-  return grinder.showClickIndex ? `${value} (${clamped + 1}클릭)` : `${value}${grinder.unit}`;
+  if (grinder.showClickIndex) {
+    return `${value} (${clamped + 1}클릭)`;
+  }
+  return grinder.unit ? `${value}${grinder.unit}` : value;
 };
 
 export const getGrindNextOption = (direction: GrindNextDirection): IGrindNextOption =>

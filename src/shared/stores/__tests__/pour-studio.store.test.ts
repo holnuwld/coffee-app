@@ -15,15 +15,20 @@ import {
   addMyDripper,
   addMyFilter,
   deletePourBrewLog,
+  getLastGrindIndex,
   myBeansSignal,
   myBrewLogsSignal,
   myDrippersSignal,
   myFiltersSignal,
+  openFinishSheet,
   pourElapsedSecondsSignal,
+  pourFinalWeightSignal,
   pourPhaseSignal,
   processScaleWeightForPour,
   savePourBrewLog,
+  setLastGrindIndex,
   startPourSession,
+  startPourTimerManual,
   updatePourBrewLog,
 } from "../pour-studio.store";
 import { latestScaleReadingSignal } from "../telemetry.store";
@@ -44,14 +49,76 @@ describe("my-recipes.data & pour-studio.store", () => {
     latestScaleReadingSignal.value = null;
   });
 
-  it("defines Fellow Ode 1 (SSP MPv2) 41-step scale with index 24 as '7' (25th step)", () => {
-    expect(ODE_SSP_STEPS).toHaveLength(41);
+  it("defines Fellow Ode 1 (SSP MPv2) 31-step 1/3 scale with index 18 as '7'", () => {
+    expect(ODE_SSP_STEPS).toHaveLength(31);
     expect(ODE_SSP_STEPS[0]).toBe("1");
-    expect(ODE_SSP_STEPS[1]).toBe("1.1");
-    expect(ODE_SSP_STEPS[4]).toBe("2");
-    expect(ODE_SSP_STEPS[24]).toBe("7");
-    expect(ODE_SSP_STEPS[40]).toBe("11");
-    expect(formatGrindDisplay("ode1-ssp", 24)).toBe("7 (25클릭)");
+    expect(ODE_SSP_STEPS[1]).toBe("1.3");
+    expect(ODE_SSP_STEPS[2]).toBe("1.6");
+    expect(ODE_SSP_STEPS[3]).toBe("2");
+    expect(ODE_SSP_STEPS[15]).toBe("6");
+    expect(ODE_SSP_STEPS[16]).toBe("6.3");
+    expect(ODE_SSP_STEPS[17]).toBe("6.6");
+    expect(ODE_SSP_STEPS[18]).toBe("7");
+    expect(ODE_SSP_STEPS[30]).toBe("11");
+    expect(formatGrindDisplay("ode1-ssp", 16)).toBe("6.3");
+    expect(formatGrindDisplay("ode1-ssp", 18)).toBe("7");
+    expect(formatGrindDisplay("c40-tiger", 24)).toBe("25클릭");
+  });
+
+  it("remembers the last grind setting per grinder", () => {
+    setLastGrindIndex("ode1-ssp", 16);
+    setLastGrindIndex("c40-tiger", 21);
+
+    expect(getLastGrindIndex("ode1-ssp")).toBe(16);
+    expect(getLastGrindIndex("c40-tiger")).toBe(21);
+    // Unchanged grinder falls back to its defaultIndex
+    expect(getLastGrindIndex("femobook-a2")).toBe(43);
+  });
+
+  it("supports manual timer start running past recipe totalTime and snapshots completion weight & time", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-19T12:00:00Z"));
+    const recipe = MY_RECIPES[0]; // totalTime: 150
+
+    startPourSession(recipe, {
+      bean: "에티오피아 워시드",
+      waterTemp: 94,
+      grinderId: "ode1-ssp",
+      grindIndex: 16,
+      dripper: "하리오 네오",
+      filter: "T-90",
+    });
+
+    startPourTimerManual();
+    expect(pourPhaseSignal.value).toBe("running");
+
+    // Advance past totalTime (150s -> 175s) and confirm timer keeps running
+    vi.advanceTimersByTime(175_000);
+    expect(pourPhaseSignal.value).toBe("running");
+    expect(pourElapsedSecondsSignal.value).toBe(175);
+
+    latestScaleReadingSignal.value = {
+      timeMs: 175_000,
+      weightGrams: 248.6,
+      flowRateGramsPerSecond: 0.4,
+      batteryPercent: 85,
+    };
+
+    openFinishSheet();
+    expect(pourPhaseSignal.value).toBe("stopped");
+    expect(pourElapsedSecondsSignal.value).toBe(175);
+    expect(pourFinalWeightSignal.value).toBe(248.6);
+
+    // Lifting the carafe after finishing drops live weight to 0g, snapshot must remain frozen
+    latestScaleReadingSignal.value = {
+      timeMs: 176_000,
+      weightGrams: 0,
+      flowRateGramsPerSecond: 0,
+      batteryPercent: 85,
+    };
+    openFinishSheet();
+    expect(pourFinalWeightSignal.value).toBe(248.6);
+    expect(pourElapsedSecondsSignal.value).toBe(175);
   });
 
   it("contains the 7 requested recipes", () => {

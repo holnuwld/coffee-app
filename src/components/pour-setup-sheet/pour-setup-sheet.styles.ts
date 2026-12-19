@@ -8,7 +8,7 @@ export const PourSetupSheetStyles = css`
   brew-bottom-sheet {
     --sheet-padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
     --sheet-gap: 0px;
-    --sheet-max-height: 94dvh;
+    --sheet-max-height: 95dvh;
     --sheet-overflow: hidden;
   }
 
@@ -17,7 +17,7 @@ export const PourSetupSheetStyles = css`
     flex-direction: column;
     gap: 10px;
     min-height: 0;
-    max-height: calc(94dvh - 28px - env(safe-area-inset-bottom, 0px));
+    max-height: calc(95dvh - 28px - env(safe-area-inset-bottom, 0px));
   }
 
   .sheet-fields {
@@ -26,7 +26,7 @@ export const PourSetupSheetStyles = css`
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 10px;
   }
 
   .header {
@@ -37,18 +37,47 @@ export const PourSetupSheetStyles = css`
     gap: 10px;
   }
 
+  .header-main {
+    min-width: 0;
+    flex: 1;
+  }
+
   .title {
-    font-size: 17px;
+    font-size: 20px;
     font-weight: 800;
+    line-height: 1.2;
     color: var(--brew-color-on-surface);
     letter-spacing: -0.02em;
   }
 
-  .subtitle {
-    margin-top: 2px;
+  .recipe-meta-row {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .recipe-meta-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    background: var(--brew-color-surface-container);
+    border: 1px solid var(--brew-color-outline-variant);
+    border-radius: 9px;
+    padding: 4px 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .meta-k {
     font-size: 12px;
     font-weight: 600;
     color: var(--brew-color-on-surface-variant);
+  }
+
+  .meta-v {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--brew-color-on-surface);
   }
 
   .close-btn {
@@ -56,8 +85,8 @@ export const PourSetupSheetStyles = css`
     border: 1px solid var(--brew-color-outline-variant);
     background: var(--brew-color-surface);
     color: var(--brew-color-on-surface);
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 9px;
     font-size: 18px;
     line-height: 1;
@@ -85,13 +114,14 @@ export const PourSetupSheetStyles = css`
   }
 
   .field-label {
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
     color: var(--brew-color-on-surface);
   }
 
   .field-hint {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--brew-color-on-surface-variant);
   }
@@ -108,9 +138,9 @@ export const PourSetupSheetStyles = css`
     background: var(--brew-color-surface-container);
     color: var(--brew-color-on-surface-variant);
     border-radius: 9px;
-    padding: 5px 10px;
+    padding: 6px 11px;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -134,7 +164,9 @@ export const PourSetupSheetStyles = css`
   }
 
   .temp-presets .pill {
-    padding: 5px 0;
+    padding: 7px 0;
+    font-size: 13px;
+    font-weight: 700;
     text-align: center;
   }
 
@@ -149,9 +181,10 @@ export const PourSetupSheetStyles = css`
     box-sizing: border-box;
     border: 1px solid var(--brew-color-outline-variant);
     border-radius: 10px;
-    padding: 7px 10px;
+    padding: 8px 10px;
     font-family: inherit;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 600;
     color: var(--brew-color-on-surface);
     background: var(--brew-color-surface);
     outline: none;
@@ -170,7 +203,7 @@ export const PourSetupSheetStyles = css`
     border-radius: 10px;
     padding: 0 12px;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -191,10 +224,10 @@ export const PourSetupSheetStyles = css`
     border: 1px solid var(--brew-color-outline-variant);
     background: var(--brew-color-surface);
     color: var(--brew-color-on-surface);
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    font-size: 16px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    font-size: 18px;
     font-weight: 700;
     cursor: pointer;
     flex-shrink: 0;
@@ -206,23 +239,23 @@ export const PourSetupSheetStyles = css`
     align-items: baseline;
     justify-content: center;
     gap: 6px;
-    min-width: 48px;
+    min-width: 52px;
     text-align: center;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 800;
     color: var(--brew-color-on-surface);
     font-variant-numeric: tabular-nums;
   }
 
   .stepper-sub {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--brew-color-on-surface-variant);
   }
 
   .range-slider {
     width: 100%;
-    height: 20px;
+    height: 22px;
     margin: 0;
     accent-color: var(--brew-color-primary);
     cursor: pointer;
@@ -233,13 +266,13 @@ export const PourSetupSheetStyles = css`
     appearance: none;
     border: none;
     width: 100%;
-    padding: 12px 16px;
-    border-radius: 12px;
+    padding: 15px 18px;
+    border-radius: 14px;
     background: var(--brew-color-primary);
     color: var(--brew-color-on-primary);
     font-family: inherit;
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 800;
     cursor: pointer;
   }
 `;
