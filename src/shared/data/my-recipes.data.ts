@@ -11,7 +11,7 @@ export interface IMyPourStep {
   note: string;
 }
 
-export type MyRecipeDripperTag = "V60" | "Orea" | "네오";
+export type MyRecipeDripperTag = "V60" | "Orea" | "네오" | "UFO" | "오리가미" | "플랫바텀";
 
 export interface IMyBrewRecipe {
   id: string;
@@ -266,6 +266,96 @@ export const MY_RECIPES: IMyBrewRecipe[] = [
       { time: 40, duration: 40, label: "1차 푸어", target: 120, delta: 80, note: "80g 추가 주입 (누적 120g)" },
       { time: 80, duration: 80, label: "2차 푸어", target: 225, delta: 105, note: "105g 주입 후 2:40 내외 분리" },
       { time: 160, duration: 0, label: "추출 완료", target: 225, delta: 0, note: "드리퍼 분리 후 서빙" },
+    ],
+  },
+  {
+    id: "ufo-official-type-a",
+    title: "UFO 공식 A필터",
+    author: "UFO Coffee Tools",
+    dripperTag: "UFO",
+    dose: 13.5,
+    water: 225,
+    temp: "92–93°C",
+    defaultTemp: 92,
+    totalTime: 180,
+    steps: [
+      { time: 0, duration: 30, label: "1차 푸어 (블룸)", target: 45, delta: 45, note: "부드럽게 원을 그리며 45g 주입" },
+      { time: 30, duration: 30, label: "2차 푸어", target: 90, delta: 45, note: "일정한 원형 푸어로 90g까지 주입" },
+      { time: 60, duration: 30, label: "3차 푸어", target: 135, delta: 45, note: "원형 푸어로 135g까지 주입" },
+      { time: 90, duration: 30, label: "4차 푸어 (센터)", target: 180, delta: 45, note: "미분 교반을 줄이기 위해 중앙 직선 주수로 180g" },
+      { time: 120, duration: 60, label: "5차 푸어 (센터)", target: 225, delta: 45, note: "중앙 직선 주수로 225g까지 마무리 후 배수" },
+      { time: 180, duration: 0, label: "추출 완료", target: 225, delta: 0, note: "3:00~3:30 전후 드로우다운 완료" },
+    ],
+  },
+  {
+    id: "flat-bottom-12g",
+    title: "플랫바텀 12g",
+    author: "Flat-Bottom Standard",
+    dripperTag: "플랫바텀",
+    dose: 12,
+    water: 200,
+    temp: "92–93°C",
+    defaultTemp: 92,
+    totalTime: 150,
+    steps: [
+      { time: 0, duration: 35, label: "뜸 들이기", target: 35, delta: 35, note: "35g 고르게 적신 뒤 35초 뜸" },
+      { time: 35, duration: 35, label: "1차 푸어", target: 90, delta: 55, note: "나선형으로 90g까지 부드럽게 주입" },
+      { time: 70, duration: 35, label: "2차 푸어", target: 160, delta: 70, note: "일정한 수위를 유지하며 160g까지 주입" },
+      { time: 105, duration: 45, label: "3차 푸어", target: 200, delta: 40, note: "최종 200g까지 주입 후 깔끔하게 배수" },
+      { time: 150, duration: 0, label: "추출 완료", target: 200, delta: 0, note: "2:30 전후 드리퍼 제거 후 서빙" },
+    ],
+  },
+  {
+    id: "ufo-official-type-f-15g",
+    title: "UFO 공식 F필터 15g",
+    author: "UFO Coffee Tools",
+    dripperTag: "UFO",
+    dose: 15,
+    water: 250,
+    temp: "92°C",
+    defaultTemp: 92,
+    totalTime: 150,
+    steps: [
+      { time: 0, duration: 45, label: "뜸 들이기", target: 50, delta: 50, note: "빠른 F필터 기준 1~2클릭 가늘게, 50g 나선형 주입" },
+      { time: 45, duration: 35, label: "1차 푸어", target: 150, delta: 100, note: "중앙 위주 부드러운 나선형으로 150g까지 주입" },
+      { time: 80, duration: 70, label: "마무리 푸어", target: 250, delta: 100, note: "수위를 고르게 유지하며 250g까지 주입 후 배수" },
+      { time: 150, duration: 0, label: "추출 완료", target: 250, delta: 0, note: "2:10~2:40 전후 추출 완료" },
+    ],
+  },
+  {
+    id: "origami-air-s-16g",
+    title: "오리가미 에어S 16g",
+    author: "Origami Standard",
+    dripperTag: "오리가미",
+    dose: 16,
+    water: 240,
+    temp: "91–93°C",
+    defaultTemp: 92,
+    totalTime: 155,
+    steps: [
+      { time: 0, duration: 30, label: "뜸 들이기", target: 50, delta: 50, note: "50g 나선형으로 고르게 적신 뒤 30초 뜸" },
+      { time: 30, duration: 30, label: "1차 푸어", target: 120, delta: 70, note: "나선형 푸어로 70g 추가 (누적 120g)" },
+      { time: 60, duration: 30, label: "2차 푸어", target: 180, delta: 60, note: "일정한 유량으로 60g 추가 (누적 180g)" },
+      { time: 90, duration: 65, label: "3차 푸어", target: 240, delta: 60, note: "최종 240g까지 주입 후 배수" },
+      { time: 155, duration: 0, label: "추출 완료", target: 240, delta: 0, note: "2:30~2:40 전후 드리퍼 제거" },
+    ],
+  },
+  {
+    id: "ufo-v3-01-15g",
+    title: "UFO V3 01 15g",
+    author: "UFO Coffee Tools",
+    dripperTag: "UFO",
+    dose: 15,
+    water: 250,
+    temp: "92°C",
+    defaultTemp: 92,
+    totalTime: 185,
+    steps: [
+      { time: 0, duration: 60, label: "뜸 들이기", target: 50, delta: 50, note: "낮은 낙차·저유량(7g/s 이하)으로 50g 주입" },
+      { time: 60, duration: 30, label: "1차 푸어", target: 100, delta: 50, note: "저교반 원형 푸어로 100g까지 주입" },
+      { time: 90, duration: 30, label: "2차 푸어", target: 150, delta: 50, note: "차분한 베드를 유지하며 150g까지 주입" },
+      { time: 120, duration: 65, label: "마무리 고교반 푸어", target: 250, delta: 100, note: "50g 넓은 원형 + 50g 중앙 주수로 250g 마무리" },
+      { time: 185, duration: 0, label: "추출 완료", target: 250, delta: 0, note: "3:00~3:15 전후 드로우다운 완료" },
     ],
   },
 ];

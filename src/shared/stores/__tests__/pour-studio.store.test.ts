@@ -121,8 +121,8 @@ describe("my-recipes.data & pour-studio.store", () => {
     expect(pourElapsedSecondsSignal.value).toBe(175);
   });
 
-  it("contains the 7 requested recipes", () => {
-    expect(MY_RECIPES).toHaveLength(7);
+  it("contains the 12 requested recipes", () => {
+    expect(MY_RECIPES).toHaveLength(12);
     expect(MY_RECIPES.map((r) => r.title)).toEqual([
       "랜스 더블블룸 15g",
       "정인성 기본 스페셜티 18g",
@@ -131,6 +131,11 @@ describe("my-recipes.data & pour-studio.store", () => {
       "오레아 클라리멘토 15g",
       "용챔 라이트로스트 15g",
       "정인성 네오 15g",
+      "UFO 공식 A필터",
+      "플랫바텀 12g",
+      "UFO 공식 F필터 15g",
+      "오리가미 에어S 16g",
+      "UFO V3 01 15g",
     ]);
   });
 

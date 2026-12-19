@@ -22,7 +22,15 @@ import { HomePageStyles } from "./home-page.styles";
 
 type RecipeFilter = "전체" | MyRecipeDripperTag;
 
-const FILTER_OPTIONS: RecipeFilter[] = ["전체", "V60", "Orea", "네오"];
+const FILTER_OPTIONS: RecipeFilter[] = [
+  "전체",
+  "V60",
+  "Orea",
+  "네오",
+  "UFO",
+  "오리가미",
+  "플랫바텀",
+];
 
 @customElement("home-page")
 export class HomePage extends SignalWatcher(LitElement) {
