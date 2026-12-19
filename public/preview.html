@@ -1,0 +1,2207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>Pour Studio · UI 프리뷰</title>
+  <style>
+    :root {
+      --bg: #F7F8FA;
+      --surface: #FFFFFF;
+      --surface-muted: #F2F4F7;
+      --border: #EAECF0;
+      --border-strong: #D0D5DD;
+      --ink: #111827;
+      --ink-secondary: #6B7280;
+      --ink-tertiary: #9CA3AF;
+      --accent: #111827;
+      --accent-soft: #F3F4F6;
+      --emerald: #059669;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --amber: #D97706;
+      --amber-bg: #FFFBEB;
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #EEF0F4;
+      color: var(--ink);
+      font-family: var(--font);
+      min-height: 100%;
+      line-height: 1.45;
+    }
+
+    .app-frame {
+      max-width: 430px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.06), 0 16px 48px rgba(16, 24, 40, 0.08);
+    }
+
+    @media (max-width: 430px) {
+      body { background: var(--bg); }
+      .app-frame { box-shadow: none; }
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(247, 248, 250, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid rgba(234, 236, 240, 0.8);
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .preview-badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .scale-bar {
+      margin-top: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .scale-bar.connected {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+    }
+
+    .scale-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ink-tertiary);
+      flex-shrink: 0;
+    }
+
+    .scale-bar.connected .status-dot {
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    .scale-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .scale-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .scale-readout {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .scale-bar.connected .scale-readout {
+      color: #065F46;
+      font-weight: 600;
+    }
+
+    .scale-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #FFFFFF;
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .btn-lg {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 15px;
+      border-radius: 14px;
+    }
+
+    .content {
+      flex: 1;
+      padding: 14px 16px 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 2px 0;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .recipe-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .recipe-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, transform 0.08s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .recipe-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 4px 12px rgba(16, 24, 40, 0.05);
+    }
+
+    .recipe-card:active { transform: scale(0.99); }
+
+    .recipe-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .recipe-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .recipe-author {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .dripper-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--surface-muted);
+      padding: 3px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .recipe-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recipe-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recipe-go {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      z-index: 30;
+    }
+
+    .nav-item {
+      appearance: none;
+      background: none;
+      border: none;
+      font-family: inherit;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--ink-tertiary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: var(--ink);
+    }
+
+    .nav-icon {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Brewing HUD */
+    .hud-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .hud-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hud-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-setup-pill {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .state-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-muted);
+      color: var(--ink-secondary);
+    }
+
+    .state-banner.armed {
+      background: var(--amber-bg);
+      color: #92400E;
+      border: 1px solid #FDE68A;
+    }
+
+    .state-banner.running {
+      background: var(--emerald-bg);
+      color: #065F46;
+      border: 1px solid var(--emerald-border);
+    }
+
+    .hero-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-now-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-now-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .step-now-countdown {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-now-note {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-top: -6px;
+    }
+
+    .hero-weight {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weight-current {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .weight-target {
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--ink-tertiary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ink);
+      border-radius: 999px;
+      transition: width 0.12s linear, background-color 0.2s ease;
+    }
+
+    .progress-fill.done {
+      background: var(--emerald);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .metric-value {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 0.75fr;
+      gap: 8px;
+    }
+
+    .sim-bar {
+      background: #F9FAFB;
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sim-label {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-row.active {
+      background: var(--surface-muted);
+      font-weight: 700;
+    }
+
+    .timeline-row.done {
+      color: var(--ink-tertiary);
+    }
+
+    .timeline-time {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    .timeline-weight {
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 110px;
+      display: block;
+    }
+
+    /* Saved Brews */
+    .saved-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .saved-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .saved-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .saved-date {
+      font-size: 11px;
+      color: var(--ink-tertiary);
+      white-space: nowrap;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--surface-muted);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .stars {
+      display: inline-flex;
+      gap: 2px;
+      font-size: 14px;
+      color: #E5E7EB;
+    }
+
+    .stars .filled { color: var(--amber); }
+
+    .star-picker {
+      display: flex;
+      gap: 6px;
+    }
+
+    .star-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 10px;
+      width: 40px;
+      height: 36px;
+      font-size: 18px;
+      color: #D1D5DB;
+      cursor: pointer;
+    }
+
+    .star-btn.filled {
+      color: var(--amber);
+      background: var(--amber-bg);
+      border-color: #FDE68A;
+    }
+
+    .review-text {
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--bg);
+      padding: 9px 11px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+    }
+
+    .saved-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Sheet / Modal */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.36);
+      backdrop-filter: blur(2px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .scrim.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 430px;
+      max-height: 90dvh;
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      padding: 12px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: #E5E7EB;
+      margin: 0 auto 2px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sheet-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .select-input, .text-input, .textarea-input {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .select-input:focus, .text-input:focus, .textarea-input:focus {
+      border-color: var(--ink);
+    }
+
+    .textarea-input {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .pill-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-option {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--ink-secondary);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill-option.selected {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .inline-add {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .grind-stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-muted);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .grind-value {
+      flex: 1;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grind-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-top: 1px;
+    }
+
+    .step-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .range-slider {
+      width: 100%;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    /* etc accordion */
+    .etc-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .etc-summary {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .etc-body {
+      padding: 0 16px 14px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .empty-card {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--ink-secondary);
+      font-size: 13px;
+    }
+
+    .debug-mini {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      background: var(--surface-muted);
+      border-radius: 8px;
+      padding: 8px 10px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-frame">
+    <header class="topbar" id="topbar"></header>
+    <main class="content" id="content"></main>
+    <nav class="bottom-nav" id="bottomNav"></nav>
+  </div>
+
+  <!-- Pre-Brew Setup Sheet -->
+  <div class="scrim" id="setupScrim">
+    <div class="sheet" id="setupSheet"></div>
+  </div>
+
+  <!-- Finish & Save Sheet -->
+  <div class="scrim" id="finishScrim">
+    <div class="sheet" id="finishSheet"></div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        beans: "pour_preview_beans_v1",
+        drippers: "pour_preview_drippers_v1",
+        filters: "pour_preview_filters_v1",
+        brews: "pour_preview_brews_v1",
+        lastSetup: "pour_preview_last_setup_v1",
+      };
+
+      const RECIPES = [
+        {
+          id: "lance-double-bloom-15g",
+          title: "랜스 더블블룸 15g",
+          author: "Lance Hedrick",
+          dripperTag: "V60",
+          dose: 15,
+          water: 250,
+          temp: "93–96°C",
+          totalTime: 150,
+          flowSummary: "50 → 100 → 250g",
+          steps: [
+            { time: 0, duration: 30, label: "1차 블룸", target: 50, delta: 50, note: "원두 전체가 고르게 젖도록 주입" },
+            { time: 30, duration: 30, label: "2차 블룸", target: 100, delta: 50, note: "잔류 가스 배출을 위해 50g 추가" },
+            { time: 60, duration: 90, label: "메인 푸어", target: 250, delta: 150, note: "일정한 속도로 250g까지 주입 후 스월링" },
+            { time: 150, duration: 0, label: "추출 완료", target: 250, delta: 0, note: "드리퍼 제거 후 서빙" },
+          ],
+        },
+        {
+          id: "jung-insung-specialty-18g",
+          title: "정인성 기본 스페셜티 18g",
+          author: "정인성",
+          dripperTag: "V60",
+          dose: 18,
+          water: 220,
+          bypassNote: "+가수 60g",
+          temp: "90°C+",
+          totalTime: 160,
+          flowSummary: "40 → 100 → 160 → 220g",
+          steps: [
+            { time: 0, duration: 40, label: "뜸 들이기", target: 40, delta: 40, note: "40g 주입 후 대기" },
+            { time: 40, duration: 30, label: "1차 추출", target: 100, delta: 60, note: "60g 추가 주입 (누적 100g)" },
+            { time: 70, duration: 30, label: "2차 추출", target: 160, delta: 60, note: "60g 추가 주입 (누적 160g)" },
+            { time: 100, duration: 60, label: "3차 추출", target: 220, delta: 60, note: "누적 220g 후 2:30~2:50 배수" },
+            { time: 160, duration: 0, label: "가수 & 서빙", target: 220, delta: 0, note: "뜨거운 물 60~80g 취향껏 추가" },
+          ],
+        },
+        {
+          id: "sey-babyo-double-bloom-15g",
+          title: "SEY 베이비오 더블블룸 15g",
+          author: "SEY / Baby O",
+          dripperTag: "Orea",
+          dose: 15,
+          water: 250,
+          temp: "92–94°C",
+          totalTime: 165,
+          flowSummary: "50 → 100 → 250g",
+          steps: [
+            { time: 0, duration: 30, label: "1차 블룸", target: 50, delta: 50, note: "50g 주입 후 가볍게 스월링" },
+            { time: 30, duration: 30, label: "2차 블룸", target: 100, delta: 50, note: "50g 추가 주입 (누적 100g)" },
+            { time: 60, duration: 105, label: "메인 푸어", target: 250, delta: 150, note: "150g 부드럽게 주입 후 드로우다운" },
+            { time: 165, duration: 0, label: "추출 완료", target: 250, delta: 0, note: "드리퍼 제거 후 서빙" },
+          ],
+        },
+        {
+          id: "kasuya-4-6-20g",
+          title: "테츠 카스야 4:6 20g",
+          author: "Tetsu Kasuya",
+          dripperTag: "V60",
+          dose: 20,
+          water: 300,
+          temp: "90–93°C",
+          totalTime: 210,
+          flowSummary: "50 → 120 → 180 → 240 → 300g",
+          steps: [
+            { time: 0, duration: 45, label: "1차 푸어", target: 50, delta: 50, note: "단맛 강조 50g (산미 강조는 70g)" },
+            { time: 45, duration: 45, label: "2차 푸어", target: 120, delta: 70, note: "첫 40% 밸런스 구간 완료" },
+            { time: 90, duration: 45, label: "3차 푸어", target: 180, delta: 60, note: "농도 조절 구간 시작" },
+            { time: 135, duration: 45, label: "4차 푸어", target: 240, delta: 60, note: "60g 추가 주입" },
+            { time: 180, duration: 30, label: "5차 푸어", target: 300, delta: 60, note: "최종 300g까지 주입 후 완전 배수" },
+            { time: 210, duration: 0, label: "추출 완료", target: 300, delta: 0, note: "3:30 전후 마무리" },
+          ],
+        },
+        {
+          id: "orea-clarimento-15g",
+          title: "오레아 클라리멘토 15g",
+          author: "Clarimento",
+          dripperTag: "Orea",
+          dose: 15,
+          water: 240,
+          temp: "92–93°C",
+          totalTime: 150,
+          flowSummary: "45 → 120 → 180 → 240g",
+          steps: [
+            { time: 0, duration: 30, label: "뜸 들이기", target: 45, delta: 45, note: "45g 주입, 베드 평탄화" },
+            { time: 30, duration: 30, label: "1차 푸어", target: 120, delta: 75, note: "부드럽게 원을 그리며 75g 추가" },
+            { time: 60, duration: 30, label: "2차 푸어", target: 180, delta: 60, note: "60g 추가 주입 (누적 180g)" },
+            { time: 90, duration: 60, label: "마무리 푸어", target: 240, delta: 60, note: "240g까지 주입 후 배수" },
+            { time: 150, duration: 0, label: "추출 완료", target: 240, delta: 0, note: "드리퍼 제거 후 서빙" },
+          ],
+        },
+        {
+          id: "yongcham-light-roast-15g",
+          title: "용챔 라이트로스트 15g",
+          author: "용챔 (정형용)",
+          dripperTag: "V60",
+          dose: 15,
+          water: 230,
+          bypassNote: "+가수 10g",
+          temp: "92–93°C",
+          totalTime: 165,
+          flowSummary: "40 → 110 → 190 → 230g",
+          steps: [
+            { time: 0, duration: 40, label: "뜸 들이기", target: 40, delta: 40, note: "40g 주입 후 40초 대기" },
+            { time: 40, duration: 35, label: "1차 푸어", target: 110, delta: 70, note: "70g 굵고 빠르게 주입" },
+            { time: 75, duration: 30, label: "2차 푸어", target: 190, delta: 80, note: "80g 굵고 빠르게 주입" },
+            { time: 105, duration: 60, label: "3차 푸어", target: 230, delta: 40, note: "누적 230g 후 배수" },
+            { time: 165, duration: 0, label: "희석 & 서빙", target: 230, delta: 0, note: "기호에 따라 물 10g 추가 희석" },
+          ],
+        },
+        {
+          id: "jung-insung-neo-15g",
+          title: "정인성 네오 15g",
+          author: "정인성",
+          dripperTag: "네오",
+          dose: 15,
+          water: 225,
+          temp: "92–96°C",
+          totalTime: 160,
+          flowSummary: "40 → 120 → 225g",
+          steps: [
+            { time: 0, duration: 40, label: "뜸 들이기", target: 40, delta: 40, note: "40g 주입 후 대기" },
+            { time: 40, duration: 40, label: "1차 푸어", target: 120, delta: 80, note: "80g 추가 주입 (누적 120g)" },
+            { time: 80, duration: 80, label: "2차 푸어", target: 225, delta: 105, note: "105g 주입 후 2:40 내외 분리" },
+            { time: 160, duration: 0, label: "추출 완료", target: 225, delta: 0, note: "드리퍼 분리 후 서빙" },
+          ],
+        },
+      ];
+
+      // Build Fellow Ode 1 (SSP MPv2) steps: 1, 1.1, 1.2, 1.3, 2, ..., 10.3, 11 (41 steps, index 24 = "7" / 25번째 클릭)
+      const ODE_STEPS = [];
+      for (let i = 1; i <= 10; i++) {
+        ODE_STEPS.push(String(i));
+        ODE_STEPS.push(`${i}.1`, `${i}.2`, `${i}.3`);
+      }
+      ODE_STEPS.push("11");
+
+      const GRINDERS = [
+        { id: "ode1-ssp", name: "펠로우 오드1 (SSP MPv2)", steps: ODE_STEPS, defaultIndex: 24, unit: "단계", showClickIndex: true },
+        { id: "c40-tiger", name: "코만단테 C40 랩시리즈 타이거샤크", steps: Array.from({ length: 35 }, (_, i) => String(i + 1)), defaultIndex: 24, unit: "클릭", showClickIndex: false },
+        { id: "c40-mk3", name: "코만단테 Mk3 니트로블레이드", steps: Array.from({ length: 35 }, (_, i) => String(i + 1)), defaultIndex: 24, unit: "클릭", showClickIndex: false },
+        { id: "femobook-a2", name: "페모북 A2", steps: Array.from({ length: 80 }, (_, i) => String(i + 1)), defaultIndex: 43, unit: "클릭", showClickIndex: false },
+      ];
+
+      const DEFAULT_BEANS = ["에티오피아 워시드", "콜롬비아 게이샤", "케냐 AA"];
+      const DEFAULT_DRIPPERS = ["하리오 네오", "V60", "스위치", "베이비O"];
+      const DEFAULT_FILTERS = ["T-90", "언필터", "칼리터155", "시바리스트", "하이플럭스155"];
+
+      const ETC_GROUPS = [
+        { title: "V60 Classic (기존 영문 5종)", items: ["Scott Rao · Spin to Win", "James Hoffmann · Turning the Heat Up", "Tetsu Kasuya · The 4:6 Method", "Intelligentsia Coffee", "Hario Recommended"] },
+        { title: "AeroPress / WAC (월드 에어로프레스 챔피언십)", items: ["WAC 2014–2025 우승 레시피 모음", "전문가 커스텀 레시피"] },
+        { title: "Kalita Wave · Chemex · Origami · Switch · Clever", items: ["Kalita Wave 155/185", "Chemex Classic", "Origami S/M", "Hario Switch", "Clever Dripper"] },
+        { title: "Espresso Profiles", items: ["Ristretto / Normale / Lungo", "Turbo / Blooming / Lever"] },
+      ];
+
+      const loadJson = (key, fallback) => {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      };
+
+      const saveJson = (key, value) => {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+      };
+
+      const esc = (str) => String(str ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[ch]));
+
+      const fmtTime = (sec) => {
+        const s = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+      };
+
+      // App State
+      const state = {
+        tab: "home", // "home" | "brew" | "history" | "etc"
+        filterTag: "전체",
+        beans: loadJson(STORAGE_KEYS.beans, DEFAULT_BEANS),
+        drippers: loadJson(STORAGE_KEYS.drippers, DEFAULT_DRIPPERS),
+        filters: loadJson(STORAGE_KEYS.filters, DEFAULT_FILTERS),
+        brews: loadJson(STORAGE_KEYS.brews, []),
+        editingReviewId: null,
+
+        // Scale state (BLE or Simulator)
+        scaleMode: "none", // "none" | "ble" | "sim"
+        scaleName: "",
+        weightGrams: 0,
+        flowRate: 0,
+        batteryPercent: null,
+        bleError: "",
+        simPouring: false,
+        simTimer: null,
+        bleDevice: null,
+        bleChar: null,
+        flowSamples: [],
+
+        // Setup sheet
+        setupRecipe: null,
+        setupDraft: (() => {
+          const saved = loadJson(STORAGE_KEYS.lastSetup, null);
+          return saved || {
+            bean: DEFAULT_BEANS[0],
+            grinderId: GRINDERS[0].id,
+            grindIndex: GRINDERS[0].defaultIndex,
+            dripper: DEFAULT_DRIPPERS[0],
+            filter: DEFAULT_FILTERS[0],
+          };
+        })(),
+
+        // Active brewing state
+        activeRecipe: null,
+        activeSetup: null,
+        brewPhase: "idle", // "idle" | "armed" | "running" | "stopped"
+        armedBaseWeight: 0,
+        elapsedSec: 0,
+        elapsedTimer: null,
+        brewStartedAtMs: 0,
+        samples: [], // { t, w, f }
+
+        // Finish modal
+        finishRating: 4,
+        finishNote: "",
+      };
+
+      const getGrinder = (id) => GRINDERS.find((g) => g.id === id) || GRINDERS[0];
+
+      const formatGrindDisplay = (grinderId, grindIndex) => {
+        const g = getGrinder(grinderId);
+        const idx = Math.max(0, Math.min(g.steps.length - 1, grindIndex));
+        const val = g.steps[idx];
+        return g.showClickIndex ? `${val} (${idx + 1}클릭)` : `${val}${g.unit}`;
+      };
+
+      // Flow estimator (600ms sliding window)
+      const pushFlowSample = (weight) => {
+        const now = Date.now();
+        state.flowSamples.push({ t: now, w: weight });
+        const cutoff = now - 600;
+        while (state.flowSamples.length > 2 && state.flowSamples[0].t < cutoff) {
+          state.flowSamples.shift();
+        }
+        if (state.flowSamples.length < 2) return 0;
+        const first = state.flowSamples[0];
+        const last = state.flowSamples[state.flowSamples.length - 1];
+        const dt = last.t - first.t;
+        if (dt < 50) return state.flowRate;
+        return Math.round((((last.w - first.w) / dt) * 1000) * 10) / 10;
+      };
+
+      // Felicita Arc 18-byte decoder
+      const decodeFelicita = (view) => {
+        if (view.byteLength < 18) return null;
+        if (view.getUint8(0) !== 0x01 || view.getUint8(1) !== 0x02) return null;
+        const sign = view.getUint8(2);
+        if (sign !== 0x2b && sign !== 0x2d) return null;
+        let digits = 0;
+        for (let i = 3; i <= 8; i++) {
+          const b = view.getUint8(i);
+          if (b < 0x30 || b > 0x39) return null;
+          digits = digits * 10 + (b - 0x30);
+        }
+        const unit = new TextDecoder().decode(new Uint8Array(view.buffer, view.byteOffset + 9, 2)).trim().toLowerCase();
+        const rawVal = digits / 100;
+        const signed = sign === 0x2d ? -rawVal : rawVal;
+        const weightGrams = Math.round((unit === "oz" ? signed * 28.349523125 : signed) * 100) / 100;
+        const batRaw = view.getUint8(15);
+        const batteryPercent = Math.max(0, Math.min(100, Math.round(((batRaw - 129) / (158 - 129)) * 100)));
+        return { weightGrams, batteryPercent };
+      };
+
+      const onLiveWeight = (weight, battery = null) => {
+        state.weightGrams = weight;
+        state.flowRate = pushFlowSample(weight);
+        if (battery !== null) state.batteryPercent = battery;
+
+        // Auto-start timer on water pour when armed!
+        if (state.tab === "brew" && state.brewPhase === "armed") {
+          const delta = weight - state.armedBaseWeight;
+          if (delta >= 1.5 || (state.flowRate >= 1.0 && delta >= 1.0)) {
+            startAutoTimer();
+          }
+        }
+
+        if (state.tab === "brew" && state.brewPhase === "running") {
+          const t = (Date.now() - state.brewStartedAtMs) / 1000;
+          state.samples.push({ t, w: weight, f: Math.max(0, state.flowRate) });
+          if (state.samples.length > 600) state.samples.shift();
+        }
+
+        updateLiveDom();
+      };
+
+      const connectBle = async () => {
+        state.bleError = "";
+        if (!navigator.bluetooth) {
+          state.bleError = "이 브라우저는 Web Bluetooth를 지원하지 않습니다. (Android Chrome / iOS Bluefy 사용)";
+          render();
+          return;
+        }
+        try {
+          stopSim();
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [
+              { services: ["0000ffe0-0000-1000-8000-00805f9b34fb"] },
+              { namePrefix: "FELICITA" },
+              { namePrefix: "Felicita" },
+            ],
+            optionalServices: [
+              "0000ffe0-0000-1000-8000-00805f9b34fb",
+              "0000fee0-0000-1000-8000-00805f9b34fb",
+            ],
+          });
+          device.addEventListener("gattserverdisconnected", () => {
+            if (state.scaleMode === "ble") {
+              state.scaleMode = "none";
+              state.scaleName = "";
+              state.bleDevice = null;
+              state.bleChar = null;
+              render();
+            }
+          });
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService("0000ffe0-0000-1000-8000-00805f9b34fb");
+          const ch = await service.getCharacteristic("0000ffe1-0000-1000-8000-00805f9b34fb");
+          ch.addEventListener("characteristicvaluechanged", (e) => {
+            const parsed = decodeFelicita(e.target.value);
+            if (parsed) onLiveWeight(parsed.weightGrams, parsed.batteryPercent);
+          });
+          await ch.startNotifications();
+          state.bleDevice = device;
+          state.bleChar = ch;
+          state.scaleMode = "ble";
+          state.scaleName = device.name || "Felicita Arc";
+          state.flowSamples = [];
+          render();
+        } catch (err) {
+          if (err && err.name !== "NotFoundError") {
+            state.bleError = err.message || String(err);
+            render();
+          }
+        }
+      };
+
+      const disconnectScale = () => {
+        if (state.scaleMode === "sim") stopSim();
+        if (state.bleDevice && state.bleDevice.gatt && state.bleDevice.gatt.connected) {
+          state.bleDevice.gatt.disconnect();
+        }
+        state.scaleMode = "none";
+        state.scaleName = "";
+        state.bleDevice = null;
+        state.bleChar = null;
+        state.weightGrams = 0;
+        state.flowRate = 0;
+        state.batteryPercent = null;
+        state.flowSamples = [];
+        render();
+      };
+
+      const startSim = () => {
+        if (state.scaleMode === "ble") disconnectScale();
+        state.scaleMode = "sim";
+        state.scaleName = "시뮬레이터";
+        state.weightGrams = 0;
+        state.flowRate = 0;
+        state.batteryPercent = 92;
+        state.flowSamples = [];
+        if (state.simTimer) clearInterval(state.simTimer);
+        state.simTimer = setInterval(() => {
+          if (state.simPouring) {
+            onLiveWeight(Math.round((state.weightGrams + 0.5) * 10) / 10, 92);
+          } else {
+            onLiveWeight(state.weightGrams, 92);
+          }
+        }, 100);
+        render();
+      };
+
+      const stopSim = () => {
+        state.simPouring = false;
+        if (state.simTimer) {
+          clearInterval(state.simTimer);
+          state.simTimer = null;
+        }
+        if (state.scaleMode === "sim") {
+          state.scaleMode = "none";
+          state.scaleName = "";
+        }
+      };
+
+      const sendTare = async (armBrew = false) => {
+        state.flowSamples = [];
+        if (state.scaleMode === "ble" && state.bleChar) {
+          const cmd = Uint8Array.of(0x54);
+          try {
+            if (state.bleChar.properties && state.bleChar.properties.writeWithoutResponse) {
+              await state.bleChar.writeValueWithoutResponse(cmd);
+            } else {
+              await state.bleChar.writeValue(cmd);
+            }
+          } catch (err) {
+            state.bleError = "영점 전송 실패: " + (err.message || String(err));
+          }
+          state.armedBaseWeight = 0;
+          state.weightGrams = 0;
+        } else if (state.scaleMode === "sim") {
+          state.weightGrams = 0;
+          state.armedBaseWeight = 0;
+        } else {
+          state.armedBaseWeight = state.weightGrams;
+        }
+        state.flowRate = 0;
+
+        if (armBrew && state.tab === "brew" && state.brewPhase !== "running") {
+          state.brewPhase = "armed";
+        }
+        render();
+      };
+
+      const startAutoTimer = () => {
+        if (state.brewPhase === "running") return;
+        state.brewPhase = "running";
+        state.brewStartedAtMs = Date.now();
+        state.elapsedSec = 0;
+        state.samples = [{ t: 0, w: state.weightGrams, f: Math.max(0, state.flowRate) }];
+        if (state.elapsedTimer) clearInterval(state.elapsedTimer);
+        state.elapsedTimer = setInterval(() => {
+          state.elapsedSec = Math.floor((Date.now() - state.brewStartedAtMs) / 1000);
+          updateLiveDom();
+        }, 250);
+        render();
+      };
+
+      const resetBrewTimer = () => {
+        if (state.elapsedTimer) {
+          clearInterval(state.elapsedTimer);
+          state.elapsedTimer = null;
+        }
+        state.brewPhase = "idle";
+        state.elapsedSec = 0;
+        state.samples = [];
+        state.simPouring = false;
+        render();
+      };
+
+      const getCurrentStepInfo = (recipe, elapsedSec) => {
+        if (!recipe) return null;
+        let activeIdx = 0;
+        for (let i = 0; i < recipe.steps.length; i++) {
+          if (elapsedSec >= recipe.steps[i].time) activeIdx = i;
+        }
+        const step = recipe.steps[activeIdx];
+        const next = activeIdx + 1 < recipe.steps.length ? recipe.steps[activeIdx + 1] : null;
+        const remaining = step.duration > 0 ? Math.max(0, step.time + step.duration - elapsedSec) : null;
+        return { activeIdx, step, next, remaining };
+      };
+
+      const buildChartSvg = (recipe, samples) => {
+        const w = 360, h = 110;
+        const maxW = Math.max(recipe ? recipe.water : 250, ...samples.map((s) => s.w), 50) * 1.1;
+        const maxT = Math.max(recipe ? recipe.totalTime : 150, ...samples.map((s) => s.t), 30);
+        if (samples.length < 2) {
+          return `<svg class="chart-svg" viewBox="0 0 ${w} ${h}">
+            <line x1="0" y1="${h - 1}" x2="${w}" y2="${h - 1}" stroke="#EAECF0" stroke-width="1"/>
+            <text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#9CA3AF" font-size="12">영점 후 물을 부으면 실시간 그래프가 그려집니다</text>
+          </svg>`;
+        }
+        const ptsW = samples.map((s) => {
+          const x = (s.t / maxT) * w;
+          const y = h - 8 - (Math.max(0, s.w) / maxW) * (h - 18);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        const ptsF = samples.map((s) => {
+          const x = (s.t / maxT) * w;
+          const y = h - 8 - (Math.min(15, Math.max(0, s.f)) / 15) * (h - 18);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        return `<svg class="chart-svg" viewBox="0 0 ${w} ${h}">
+          <line x1="0" y1="${h - 8}" x2="${w}" y2="${h - 8}" stroke="#EAECF0" stroke-width="1"/>
+          <polyline fill="none" stroke="#10B981" stroke-width="2" stroke-opacity="0.6" points="${ptsF}"/>
+          <polyline fill="none" stroke="#111827" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${ptsW}"/>
+        </svg>`;
+      };
+
+      const renderTopbar = () => {
+        const topbar = document.getElementById("topbar");
+        const connected = state.scaleMode !== "none";
+        const batText = state.batteryPercent !== null ? ` · ${state.batteryPercent}%` : "";
+        topbar.innerHTML = `
+          <div class="topbar-row">
+            <div class="brand">
+              <span class="brand-title">Pour Studio</span>
+              <span class="preview-badge">UI 프리뷰</span>
+            </div>
+            <a href="./" style="font-size:12px;color:var(--ink-secondary);text-decoration:none;font-weight:600;">기존 앱</a>
+          </div>
+          <div class="scale-bar ${connected ? "connected" : ""}" translate="no">
+            <div class="scale-status">
+              <span class="status-dot"></span>
+              <div class="scale-meta">
+                <span class="scale-name">${connected ? esc(state.scaleName) + batText : "저울 미연결"}</span>
+                <span class="scale-readout" id="topReadout">${
+                  connected
+                    ? `${state.weightGrams.toFixed(1)} g · ${Math.max(0, state.flowRate).toFixed(1)} g/s`
+                    : "Felicita Arc 연결 또는 시뮬레이션"
+                }</span>
+              </div>
+            </div>
+            <div class="scale-actions">
+              ${
+                connected
+                  ? `<button class="btn btn-secondary btn-sm" id="btnTopTare">영점</button>
+                     <button class="btn btn-ghost btn-sm" id="btnTopDisc">해제</button>`
+                  : `<button class="btn btn-primary btn-sm" id="btnTopBle">연결</button>
+                     <button class="btn btn-secondary btn-sm" id="btnTopSim">시뮬레이션</button>`
+              }
+            </div>
+          </div>
+          ${state.bleError ? `<div class="debug-mini" style="margin-top:8px;color:var(--danger);background:var(--danger-bg);">${esc(state.bleError)}</div>` : ""}
+        `;
+
+        document.getElementById("btnTopBle")?.addEventListener("click", connectBle);
+        document.getElementById("btnTopSim")?.addEventListener("click", startSim);
+        document.getElementById("btnTopDisc")?.addEventListener("click", disconnectScale);
+        document.getElementById("btnTopTare")?.addEventListener("click", () => sendTare(state.tab === "brew"));
+      };
+
+      const renderHome = () => {
+        const filtered = state.filterTag === "전체"
+          ? RECIPES
+          : RECIPES.filter((r) => r.dripperTag === state.filterTag);
+
+        const content = document.getElementById("content");
+        content.innerHTML = `
+          <div class="section-head">
+            <span class="section-title">내 레시피 (${filtered.length})</span>
+            <span class="section-sub">탭해서 세팅 후 바로 시작</span>
+          </div>
+          <div class="chip-row">
+            ${["전체", "V60", "Orea", "네오"].map((tag) => `
+              <button class="chip ${state.filterTag === tag ? "active" : ""}" data-filter="${tag}">${tag}</button>
+            `).join("")}
+          </div>
+          <div class="recipe-list">
+            ${filtered.map((r) => `
+              <button class="recipe-card" data-recipe="${r.id}">
+                <div class="recipe-top">
+                  <div>
+                    <div class="recipe-title">${esc(r.title)}</div>
+                    <div class="recipe-author">${esc(r.author)}</div>
+                  </div>
+                  <span class="dripper-badge">${esc(r.dripperTag)}</span>
+                </div>
+                <div class="recipe-specs">
+                  <span>${r.dose}g</span>·
+                  <span>${r.water}g${r.bypassNote ? " " + esc(r.bypassNote) : ""}</span>·
+                  <span>${esc(r.temp)}</span>·
+                  <span>${fmtTime(r.totalTime)}</span>
+                </div>
+                <div class="recipe-flow">
+                  <span>${esc(r.flowSummary)}</span>
+                  <span class="recipe-go">세팅 &amp; 시작 →</span>
+                </div>
+              </button>
+            `).join("")}
+          </div>
+        `;
+
+        content.querySelectorAll("[data-filter]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.filterTag = el.dataset.filter;
+            render();
+          });
+        });
+
+        content.querySelectorAll("[data-recipe]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const recipe = RECIPES.find((r) => r.id === el.dataset.recipe);
+            if (recipe) openSetupSheet(recipe);
+          });
+        });
+      };
+
+      const renderBrew = () => {
+        const recipe = state.activeRecipe;
+        if (!recipe) {
+          state.tab = "home";
+          renderHome();
+          return;
+        }
+        const setup = state.activeSetup;
+        const info = getCurrentStepInfo(recipe, state.elapsedSec);
+        const pct = Math.min(100, Math.max(0, (state.weightGrams / info.step.target) * 100));
+        const reached = state.weightGrams >= info.step.target - 0.5;
+        const grindText = formatGrindDisplay(setup.grinderId, setup.grindIndex);
+        const grinderName = getGrinder(setup.grinderId).name;
+
+        const bannerClass = state.brewPhase === "running" ? "running" : state.brewPhase === "armed" ? "armed" : "";
+        const bannerText = state.brewPhase === "running"
+          ? "추출 중 · 물줄기 감지되어 자동 시작됨"
+          : state.brewPhase === "armed"
+            ? "대기 중 · 물을 부으면 타이머가 자동 시작됩니다"
+            : "원두 투입 후 [영점(Tare)]을 누르면 자동 시작 대기 상태가 됩니다";
+
+        const content = document.getElementById("content");
+        content.innerHTML = `
+          <div class="hud-header">
+            <button class="icon-btn" id="btnBrewBack" aria-label="뒤로">←</button>
+            <div class="hud-title-wrap">
+              <div class="hud-title">${esc(recipe.title)}</div>
+              <div class="hud-setup-pill">${esc(setup.bean)} · ${esc(grinderName)} ${esc(grindText)} · ${esc(setup.dripper)} · ${esc(setup.filter)}</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btnEditSetup">세팅</button>
+          </div>
+
+          <div class="state-banner ${bannerClass}" id="brewStateBanner">
+            <span>${bannerText}</span>
+          </div>
+
+          <div class="card hero-card" translate="no">
+            <div class="step-now-row">
+              <span class="step-now-label" id="hudStepLabel">${esc(info.step.label)}${info.step.delta > 0 ? ` (+${info.step.delta}g)` : ""}</span>
+              <span class="step-now-countdown" id="hudCountdown">${info.remaining !== null ? `남은 ${fmtTime(info.remaining)}` : "완료 단계"}</span>
+            </div>
+            <div class="step-now-note" id="hudStepNote">${esc(info.step.note)}</div>
+
+            <div class="hero-weight">
+              <span class="weight-current" id="hudWeight">${state.weightGrams.toFixed(1)}</span>
+              <span class="weight-target" id="hudTarget">/ ${info.step.target} g</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill ${reached ? "done" : ""}" id="hudProgress" style="width:${pct.toFixed(1)}%"></div>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <span class="metric-label">경과 시간 (자동 시작)</span>
+                <span class="metric-value" id="hudElapsed">${fmtTime(state.elapsedSec)}</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">실시간 유속</span>
+                <span class="metric-value" id="hudFlow">${Math.max(0, state.flowRate).toFixed(1)} g/s</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button class="btn btn-secondary" id="btnHudTare">${state.brewPhase === "armed" ? "영점 완료" : "영점 (Tare)"}</button>
+            <button class="btn ${state.brewPhase === "running" ? "btn-emerald" : "btn-primary"}" id="btnHudFinish" ${state.brewPhase === "idle" && state.elapsedSec === 0 ? "disabled" : ""}>종료 · 저장</button>
+            <button class="btn btn-ghost" id="btnHudReset">리셋</button>
+          </div>
+
+          ${
+            state.scaleMode === "sim"
+              ? `<div class="sim-bar">
+                  <span class="sim-label">시뮬레이션 테스트</span>
+                  <button class="btn ${state.simPouring ? "btn-emerald" : "btn-primary"} btn-sm" id="btnSimPour">${state.simPouring ? "■ 붓기 멈춤" : "물 붓기 (+5g/s)"}</button>
+                </div>`
+              : state.scaleMode === "none"
+                ? `<div class="sim-bar">
+                    <span class="sim-label">저울 없이 테스트하려면</span>
+                    <button class="btn btn-secondary btn-sm" id="btnBrewStartSim">시뮬레이션 켜기</button>
+                  </div>`
+                : ""
+          }
+
+          <div class="card">
+            <div class="section-head" style="padding:0 0 8px;">
+              <span class="section-title">단계 타임라인</span>
+              <span class="section-sub">${recipe.dose}g / ${recipe.water}g · ${esc(recipe.temp)}</span>
+            </div>
+            <div class="timeline" id="hudTimeline">
+              ${recipe.steps.map((s, idx) => {
+                const cls = idx < info.activeIdx ? "done" : idx === info.activeIdx ? "active" : "";
+                const mark = idx < info.activeIdx ? "✓" : idx === info.activeIdx ? "▶" : "";
+                return `<div class="timeline-row ${cls}">
+                  <span class="timeline-time">${fmtTime(s.time)}</span>
+                  <span>${mark ? mark + " " : ""}${esc(s.label)}</span>
+                  <span class="timeline-weight">${s.target}g</span>
+                </div>`;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head" style="padding:0 0 6px;">
+              <span class="section-title">무게 / 유속 곡선</span>
+              <span class="section-sub">검정: 무게 · 초록: 유속</span>
+            </div>
+            <div id="hudChart">${buildChartSvg(recipe, state.samples)}</div>
+          </div>
+        `;
+
+        document.getElementById("btnBrewBack")?.addEventListener("click", () => {
+          state.simPouring = false;
+          state.tab = "home";
+          render();
+        });
+        document.getElementById("btnEditSetup")?.addEventListener("click", () => openSetupSheet(recipe));
+        document.getElementById("btnHudTare")?.addEventListener("click", () => sendTare(true));
+        document.getElementById("btnHudReset")?.addEventListener("click", resetBrewTimer);
+        document.getElementById("btnHudFinish")?.addEventListener("click", openFinishSheet);
+        document.getElementById("btnSimPour")?.addEventListener("click", () => {
+          state.simPouring = !state.simPouring;
+          render();
+        });
+        document.getElementById("btnBrewStartSim")?.addEventListener("click", startSim);
+      };
+
+      const updateLiveDom = () => {
+        const topReadout = document.getElementById("topReadout");
+        if (topReadout && state.scaleMode !== "none") {
+          topReadout.textContent = `${state.weightGrams.toFixed(1)} g · ${Math.max(0, state.flowRate).toFixed(1)} g/s`;
+        }
+        if (state.tab !== "brew" || !state.activeRecipe) return;
+        const info = getCurrentStepInfo(state.activeRecipe, state.elapsedSec);
+        const pct = Math.min(100, Math.max(0, (state.weightGrams / info.step.target) * 100));
+        const reached = state.weightGrams >= info.step.target - 0.5;
+
+        const elW = document.getElementById("hudWeight");
+        const elT = document.getElementById("hudTarget");
+        const elP = document.getElementById("hudProgress");
+        const elE = document.getElementById("hudElapsed");
+        const elF = document.getElementById("hudFlow");
+        const elL = document.getElementById("hudStepLabel");
+        const elC = document.getElementById("hudCountdown");
+        const elN = document.getElementById("hudStepNote");
+        const elCh = document.getElementById("hudChart");
+        const elTl = document.getElementById("hudTimeline");
+
+        if (elW) elW.textContent = state.weightGrams.toFixed(1);
+        if (elT) elT.textContent = `/ ${info.step.target} g`;
+        if (elP) {
+          elP.style.width = `${pct.toFixed(1)}%`;
+          elP.classList.toggle("done", reached);
+        }
+        if (elE) elE.textContent = fmtTime(state.elapsedSec);
+        if (elF) elF.textContent = `${Math.max(0, state.flowRate).toFixed(1)} g/s`;
+        if (elL) elL.textContent = `${info.step.label}${info.step.delta > 0 ? ` (+${info.step.delta}g)` : ""}`;
+        if (elC) elC.textContent = info.remaining !== null ? `남은 ${fmtTime(info.remaining)}` : "완료 단계";
+        if (elN) elN.textContent = info.step.note;
+        if (elCh) elCh.innerHTML = buildChartSvg(state.activeRecipe, state.samples);
+        if (elTl) {
+          elTl.innerHTML = state.activeRecipe.steps.map((s, idx) => {
+            const cls = idx < info.activeIdx ? "done" : idx === info.activeIdx ? "active" : "";
+            const mark = idx < info.activeIdx ? "✓" : idx === info.activeIdx ? "▶" : "";
+            return `<div class="timeline-row ${cls}">
+              <span class="timeline-time">${fmtTime(s.time)}</span>
+              <span>${mark ? mark + " " : ""}${esc(s.label)}</span>
+              <span class="timeline-weight">${s.target}g</span>
+            </div>`;
+          }).join("");
+        }
+      };
+
+      const renderStars = (rating) => {
+        return `<span class="stars">${[1, 2, 3, 4, 5].map((n) => `<span class="${n <= rating ? "filled" : ""}">★</span>`).join("")}</span>`;
+      };
+
+      const renderHistory = () => {
+        const content = document.getElementById("content");
+        if (state.brews.length === 0) {
+          content.innerHTML = `
+            <div class="section-head">
+              <span class="section-title">추출 기록</span>
+            </div>
+            <div class="empty-card">
+              아직 저장된 추출 기록이 없습니다.<br/>
+              레시피를 실행하고 <strong>종료 · 저장</strong>을 눌러 첫 기록을 남겨보세요.
+            </div>
+          `;
+          return;
+        }
+
+        content.innerHTML = `
+          <div class="section-head">
+            <span class="section-title">추출 기록 (${state.brews.length})</span>
+            <span class="section-sub">카드에서 바로 후기 작성/수정</span>
+          </div>
+          ${state.brews.map((b) => {
+            const editing = state.editingReviewId === b.id;
+            return `
+              <div class="saved-card">
+                <div class="saved-top">
+                  <div>
+                    <div class="saved-title">${esc(b.recipeTitle)}</div>
+                    <div style="font-size:12px;color:var(--ink-secondary);margin-top:2px;">${esc(b.bean)} · ${b.finalWeight.toFixed(1)}g · ${fmtTime(b.elapsedSec)}</div>
+                  </div>
+                  <span class="saved-date">${esc(b.dateLabel)}</span>
+                </div>
+                <div class="tag-row">
+                  <span class="tag">${esc(b.grinderName)} ${esc(b.grindDisplay)}</span>
+                  <span class="tag">${esc(b.dripper)}</span>
+                  <span class="tag">${esc(b.filter)}</span>
+                </div>
+                ${
+                  editing
+                    ? `<div class="field-group" style="margin-top:4px;">
+                        <div class="star-picker" data-edit-stars="${b.id}">
+                          ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star-btn ${n <= b.rating ? "filled" : ""}" data-star="${n}">★</button>`).join("")}
+                        </div>
+                        <textarea class="textarea-input" id="editNote_${b.id}" placeholder="간단한 후기 (예: 단맛 좋고 클린함, 다음엔 1클릭 가늘게)">${esc(b.note)}</textarea>
+                        <div style="display:flex;gap:6px;justify-content:flex-end;">
+                          <button class="btn btn-ghost btn-sm" data-cancel-review="${b.id}">취소</button>
+                          <button class="btn btn-primary btn-sm" data-save-review="${b.id}">저장</button>
+                        </div>
+                      </div>`
+                    : `${b.note ? `<div class="review-text">${esc(b.note)}</div>` : ""}
+                       <div class="saved-footer">
+                         ${renderStars(b.rating)}
+                         <div style="display:flex;gap:6px;">
+                           <button class="btn btn-secondary btn-sm" data-edit-review="${b.id}">${b.note ? "후기 수정" : "후기 남기기"}</button>
+                           <button class="btn btn-danger-soft btn-sm" data-delete-brew="${b.id}">삭제</button>
+                         </div>
+                       </div>`
+                }
+              </div>
+            `;
+          }).join("")}
+        `;
+
+        content.querySelectorAll("[data-edit-review]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.editingReviewId = el.dataset.editReview;
+            render();
+          });
+        });
+        content.querySelectorAll("[data-cancel-review]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.editingReviewId = null;
+            render();
+          });
+        });
+        content.querySelectorAll("[data-edit-stars]").forEach((wrap) => {
+          const id = wrap.dataset.editStars;
+          wrap.querySelectorAll("[data-star]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const target = state.brews.find((x) => x.id === id);
+              if (target) {
+                target.rating = Number(btn.dataset.star);
+                render();
+              }
+            });
+          });
+        });
+        content.querySelectorAll("[data-save-review]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const id = el.dataset.saveReview;
+            const target = state.brews.find((x) => x.id === id);
+            const textarea = document.getElementById(`editNote_${id}`);
+            if (target && textarea) {
+              target.note = textarea.value.trim();
+              saveJson(STORAGE_KEYS.brews, state.brews);
+            }
+            state.editingReviewId = null;
+            render();
+          });
+        });
+        content.querySelectorAll("[data-delete-brew]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.brews = state.brews.filter((x) => x.id !== el.dataset.deleteBrew);
+            saveJson(STORAGE_KEYS.brews, state.brews);
+            render();
+          });
+        });
+      };
+
+      const renderEtc = () => {
+        const content = document.getElementById("content");
+        content.innerHTML = `
+          <div class="section-head">
+            <span class="section-title">etc (기타 레시피)</span>
+            <span class="section-sub">기본 내장 영문 레시피 보관</span>
+          </div>
+          ${ETC_GROUPS.map((g) => `
+            <details class="etc-group">
+              <summary class="etc-summary">
+                <span>${esc(g.title)}</span>
+                <span style="color:var(--ink-tertiary);font-size:12px;">펼치기</span>
+              </summary>
+              <div class="etc-body">
+                ${g.items.map((item) => `<div style="padding:3px 0;">· ${esc(item)}</div>`).join("")}
+              </div>
+            </details>
+          `).join("")}
+          <a href="./" class="btn btn-secondary btn-lg" style="text-decoration:none;margin-top:4px;">기존 BrewMe 앱에서 전체 보기</a>
+        `;
+      };
+
+      const renderNav = () => {
+        const nav = document.getElementById("bottomNav");
+        const activeTab = state.tab === "brew" ? "home" : state.tab;
+        nav.innerHTML = `
+          <button class="nav-item ${activeTab === "home" ? "active" : ""}" data-tab="home">
+            <span class="nav-icon">☕</span>
+            <span>브루잉</span>
+          </button>
+          <button class="nav-item ${activeTab === "history" ? "active" : ""}" data-tab="history">
+            <span class="nav-icon">📝</span>
+            <span>기록 (${state.brews.length})</span>
+          </button>
+          <button class="nav-item ${activeTab === "etc" ? "active" : ""}" data-tab="etc">
+            <span class="nav-icon">📁</span>
+            <span>etc</span>
+          </button>
+        `;
+        nav.querySelectorAll("[data-tab]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.simPouring = false;
+            state.tab = el.dataset.tab;
+            render();
+          });
+        });
+      };
+
+      // Pre-Brew Setup Sheet
+      const openSetupSheet = (recipe) => {
+        state.setupRecipe = recipe;
+        renderSetupSheet();
+        document.getElementById("setupScrim").classList.add("open");
+      };
+
+      const closeSetupSheet = () => {
+        document.getElementById("setupScrim").classList.remove("open");
+      };
+
+      const renderSetupSheet = () => {
+        const recipe = state.setupRecipe;
+        if (!recipe) return;
+        const d = state.setupDraft;
+        const grinder = getGrinder(d.grinderId);
+        const idx = Math.max(0, Math.min(grinder.steps.length - 1, d.grindIndex));
+        d.grindIndex = idx;
+
+        const sheet = document.getElementById("setupSheet");
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <div>
+              <div class="sheet-title">${esc(recipe.title)}</div>
+              <div class="sheet-sub">${recipe.dose}g / ${recipe.water}g · ${esc(recipe.temp)} · ${esc(recipe.flowSummary)}</div>
+            </div>
+            <button class="icon-btn" id="btnCloseSetup" aria-label="닫기">×</button>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <span class="field-label">원두</span>
+            </div>
+            <div class="pill-grid">
+              ${state.beans.map((b) => `<button type="button" class="pill-option ${d.bean === b ? "selected" : ""}" data-bean="${esc(b)}">${esc(b)}</button>`).join("")}
+            </div>
+            <div class="inline-add">
+              <input class="text-input" id="inputNewBean" placeholder="새 원두 이름 추가" />
+              <button class="btn btn-secondary btn-sm" id="btnAddBean">추가</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <span class="field-label">그라인더</span>
+            </div>
+            <select class="select-input" id="selectGrinder">
+              ${GRINDERS.map((g) => `<option value="${g.id}" ${g.id === d.grinderId ? "selected" : ""}>${esc(g.name)}</option>`).join("")}
+            </select>
+            <div class="grind-stepper" translate="no">
+              <button type="button" class="step-btn" id="btnGrindMinus">−</button>
+              <div class="grind-value">
+                ${esc(grinder.steps[idx])}
+                <span class="grind-sub">${grinder.showClickIndex ? `${idx + 1} / ${grinder.steps.length} 단계 (기본 25)` : `${idx + 1} / ${grinder.steps.length} 클릭`}</span>
+              </div>
+              <button type="button" class="step-btn" id="btnGrindPlus">+</button>
+            </div>
+            <input type="range" class="range-slider" id="rangeGrind" min="0" max="${grinder.steps.length - 1}" value="${idx}" />
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <span class="field-label">드리퍼</span>
+            </div>
+            <div class="pill-grid">
+              ${state.drippers.map((x) => `<button type="button" class="pill-option ${d.dripper === x ? "selected" : ""}" data-dripper="${esc(x)}">${esc(x)}</button>`).join("")}
+            </div>
+            <div class="inline-add">
+              <input class="text-input" id="inputNewDripper" placeholder="드리퍼 추가" />
+              <button class="btn btn-secondary btn-sm" id="btnAddDripper">추가</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <span class="field-label">필터</span>
+            </div>
+            <div class="pill-grid">
+              ${state.filters.map((x) => `<button type="button" class="pill-option ${d.filter === x ? "selected" : ""}" data-filter-opt="${esc(x)}">${esc(x)}</button>`).join("")}
+            </div>
+            <div class="inline-add">
+              <input class="text-input" id="inputNewFilter" placeholder="필터 추가" />
+              <button class="btn btn-secondary btn-sm" id="btnAddFilter">추가</button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-lg" id="btnStartBrew">브루잉 화면으로 →</button>
+        `;
+
+        document.getElementById("btnCloseSetup")?.addEventListener("click", closeSetupSheet);
+        sheet.querySelectorAll("[data-bean]").forEach((el) => {
+          el.addEventListener("click", () => { d.bean = el.dataset.bean; renderSetupSheet(); });
+        });
+        document.getElementById("btnAddBean")?.addEventListener("click", () => {
+          const val = document.getElementById("inputNewBean").value.trim();
+          if (!val) return;
+          if (!state.beans.includes(val)) {
+            state.beans.push(val);
+            saveJson(STORAGE_KEYS.beans, state.beans);
+          }
+          d.bean = val;
+          renderSetupSheet();
+        });
+        document.getElementById("selectGrinder")?.addEventListener("change", (e) => {
+          const g = getGrinder(e.target.value);
+          d.grinderId = g.id;
+          d.grindIndex = g.defaultIndex;
+          renderSetupSheet();
+        });
+        document.getElementById("btnGrindMinus")?.addEventListener("click", () => {
+          if (d.grindIndex > 0) { d.grindIndex--; renderSetupSheet(); }
+        });
+        document.getElementById("btnGrindPlus")?.addEventListener("click", () => {
+          if (d.grindIndex < grinder.steps.length - 1) { d.grindIndex++; renderSetupSheet(); }
+        });
+        document.getElementById("rangeGrind")?.addEventListener("input", (e) => {
+          d.grindIndex = Number(e.target.value);
+          renderSetupSheet();
+        });
+        sheet.querySelectorAll("[data-dripper]").forEach((el) => {
+          el.addEventListener("click", () => { d.dripper = el.dataset.dripper; renderSetupSheet(); });
+        });
+        document.getElementById("btnAddDripper")?.addEventListener("click", () => {
+          const val = document.getElementById("inputNewDripper").value.trim();
+          if (!val) return;
+          if (!state.drippers.includes(val)) {
+            state.drippers.push(val);
+            saveJson(STORAGE_KEYS.drippers, state.drippers);
+          }
+          d.dripper = val;
+          renderSetupSheet();
+        });
+        sheet.querySelectorAll("[data-filter-opt]").forEach((el) => {
+          el.addEventListener("click", () => { d.filter = el.dataset.filterOpt; renderSetupSheet(); });
+        });
+        document.getElementById("btnAddFilter")?.addEventListener("click", () => {
+          const val = document.getElementById("inputNewFilter").value.trim();
+          if (!val) return;
+          if (!state.filters.includes(val)) {
+            state.filters.push(val);
+            saveJson(STORAGE_KEYS.filters, state.filters);
+          }
+          d.filter = val;
+          renderSetupSheet();
+        });
+        document.getElementById("btnStartBrew")?.addEventListener("click", () => {
+          saveJson(STORAGE_KEYS.lastSetup, { ...d });
+          state.activeRecipe = recipe;
+          state.activeSetup = { ...d };
+          resetBrewTimer();
+          closeSetupSheet();
+          state.tab = "brew";
+          render();
+        });
+      };
+
+      // Finish & Save Sheet
+      const openFinishSheet = () => {
+        if (state.elapsedTimer) {
+          clearInterval(state.elapsedTimer);
+          state.elapsedTimer = null;
+        }
+        state.simPouring = false;
+        state.brewPhase = "stopped";
+        state.finishRating = 4;
+        state.finishNote = "";
+        renderFinishSheet();
+        document.getElementById("finishScrim").classList.add("open");
+      };
+
+      const closeFinishSheet = () => {
+        document.getElementById("finishScrim").classList.remove("open");
+      };
+
+      const renderFinishSheet = () => {
+        const r = state.activeRecipe;
+        const s = state.activeSetup;
+        if (!r || !s) return;
+        const grinder = getGrinder(s.grinderId);
+        const grindDisplay = formatGrindDisplay(s.grinderId, s.grindIndex);
+        const sheet = document.getElementById("finishSheet");
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <div>
+              <div class="sheet-title">추출 완료 · 기록 저장</div>
+              <div class="sheet-sub">${esc(r.title)} · ${state.weightGrams.toFixed(1)}g · ${fmtTime(state.elapsedSec)}</div>
+            </div>
+            <button class="icon-btn" id="btnCloseFinish" aria-label="닫기">×</button>
+          </div>
+          <div class="tag-row">
+            <span class="tag">${esc(s.bean)}</span>
+            <span class="tag">${esc(grinder.name)} ${esc(grindDisplay)}</span>
+            <span class="tag">${esc(s.dripper)}</span>
+            <span class="tag">${esc(s.filter)}</span>
+          </div>
+          <div class="field-group">
+            <span class="field-label">만족도</span>
+            <div class="star-picker">
+              ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star-btn ${n <= state.finishRating ? "filled" : ""}" data-fstar="${n}">★</button>`).join("")}
+            </div>
+          </div>
+          <div class="field-group">
+            <span class="field-label">간단 후기</span>
+            <textarea class="textarea-input" id="inputFinishNote" placeholder="예: 산미 화사하고 클린함. 다음엔 1클릭 가늘게">${esc(state.finishNote)}</textarea>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:8px;">
+            <button class="btn btn-ghost" id="btnDiscardBrew">저장 안 함</button>
+            <button class="btn btn-primary" id="btnConfirmSaveBrew">기록 저장하기</button>
+          </div>
+        `;
+        document.getElementById("btnCloseFinish")?.addEventListener("click", closeFinishSheet);
+        document.getElementById("btnDiscardBrew")?.addEventListener("click", () => {
+          closeFinishSheet();
+          resetBrewTimer();
+          state.tab = "home";
+          render();
+        });
+        sheet.querySelectorAll("[data-fstar]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.finishNote = document.getElementById("inputFinishNote").value;
+            state.finishRating = Number(btn.dataset.fstar);
+            renderFinishSheet();
+          });
+        });
+        document.getElementById("btnConfirmSaveBrew")?.addEventListener("click", () => {
+          const note = document.getElementById("inputFinishNote").value.trim();
+          const now = new Date();
+          const dateLabel = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+          state.brews.unshift({
+            id: String(Date.now()),
+            recipeTitle: r.title,
+            bean: s.bean,
+            grinderName: grinder.name,
+            grindDisplay,
+            dripper: s.dripper,
+            filter: s.filter,
+            finalWeight: state.weightGrams,
+            elapsedSec: state.elapsedSec,
+            rating: state.finishRating,
+            note,
+            dateLabel,
+          });
+          saveJson(STORAGE_KEYS.brews, state.brews);
+          closeFinishSheet();
+          resetBrewTimer();
+          state.tab = "history";
+          render();
+        });
+      };
+
+      document.getElementById("setupScrim").addEventListener("click", (e) => {
+        if (e.target.id === "setupScrim") closeSetupSheet();
+      });
+      document.getElementById("finishScrim").addEventListener("click", (e) => {
+        if (e.target.id === "finishScrim") closeFinishSheet();
+      });
+
+      const render = () => {
+        renderTopbar();
+        if (state.tab === "home") renderHome();
+        else if (state.tab === "brew") renderBrew();
+        else if (state.tab === "history") renderHistory();
+        else renderEtc();
+        renderNav();
+      };
+
+      render();
+    })();
+  </script>
+</body>
+</html>

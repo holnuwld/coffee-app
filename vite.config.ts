@@ -28,7 +28,7 @@ export default defineConfig({
         // first load.
         globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,webmanifest}"],
         navigateFallback: `${base}index.html`,
-        navigateFallbackDenylist: [/^\/assets/],
+        navigateFallbackDenylist: [/^\/assets/, /preview\.html$/],
         // `registerType: "prompt"` above is what actually protects an
         // already-open tab's in-memory references to old-hash lazy chunks:
         // a new service worker installs but stays waiting until
