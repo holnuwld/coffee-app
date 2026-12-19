@@ -48,6 +48,7 @@ import type { IMyBrewRecipe } from "../../shared/data/my-recipes.data";
 import {
   activePourRecipeSignal,
   activePourSetupSignal,
+  applyCurrentWeightAsDoseAndTare,
   effectivePourRecipeSignal,
   exitPourSession,
   openFinishSheet,
@@ -544,6 +545,9 @@ export class TimerPage extends SignalWatcher(LitElement) {
     const pct = Math.min(100, Math.max(0, (weight / step.target) * 100));
     const reached = weight >= step.target - 0.5;
     const canFinish = phase === "running" || elapsedSec > 0 || weight >= 1.5;
+    const showDoseCapture =
+      phase !== "running" || (phase === "running" && elapsedSec <= 10 && weight <= 50);
+    const canApplyDose = showDoseCapture && weight >= 1.0 && weight <= 200;
 
     return html`
       <div class="pour-screen">
@@ -594,6 +598,24 @@ export class TimerPage extends SignalWatcher(LitElement) {
               <span class="pour-emphasis-val">${setup?.waterTemp ?? recipe.defaultTemp}°C</span>
             </div>
           </div>
+          ${
+            showDoseCapture
+              ? html`
+                  <button
+                    type="button"
+                    class="dose-capture-btn ${canApplyDose ? "ready" : ""}"
+                    ?disabled="${!canApplyDose}"
+                    @click="${applyCurrentWeightAsDoseAndTare}"
+                  >
+                    ${
+                      canApplyDose
+                        ? `현재 ${weight.toFixed(1)}g 원두 반영 · 영점`
+                        : "원두 투입 후 [원두 반영 · 영점]"
+                    }
+                  </button>
+                `
+              : nothing
+          }
           ${
             this._editingDose
               ? html`

@@ -1,0 +1,1216 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>Brewing Station · 브루잉 시간 UI 프리뷰</title>
+  <style>
+    :root {
+      --bg: #F7F8FA;
+      --surface: #FFFFFF;
+      --surface-muted: #F2F4F7;
+      --border: #EAECF0;
+      --border-strong: #D0D5DD;
+      --ink: #111827;
+      --ink-secondary: #4B5563;
+      --ink-muted: #9CA3AF;
+      --emerald: #059669;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --blue: #2563EB;
+      --blue-bg: #EFF6FF;
+      --blue-border: #BFDBFE;
+      --amber: #D97706;
+      --amber-bg: #FFFBEB;
+      --amber-border: #FDE68A;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #ECEEF2;
+      color: var(--ink);
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+
+    .frame {
+      max-width: 412px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.06), 0 20px 50px rgba(17, 24, 39, 0.08);
+    }
+
+    @media (max-width: 460px) {
+      body { background: var(--bg); }
+      .frame { max-width: none; box-shadow: none; }
+    }
+
+    /* Proposal switcher header */
+    .preview-bar {
+      background: #111827;
+      color: #FFFFFF;
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preview-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preview-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .preview-back {
+      font-size: 11px;
+      font-weight: 700;
+      color: #D1D5DB;
+      text-decoration: none;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .variant-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .variant-tab {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08);
+      color: #E5E7EB;
+      border-radius: 9px;
+      padding: 7px 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .variant-tab.active {
+      background: #FFFFFF;
+      border-color: #FFFFFF;
+      color: #111827;
+    }
+
+    /* App topbar */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .recipe-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ble-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      color: #065F46;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .ble-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    .dose-temp {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .emphasis {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 11px;
+      padding: 6px 11px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .emphasis.scaled {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+    }
+
+    .emphasis-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .emphasis.scaled .emphasis-label {
+      color: #065F46;
+    }
+
+    .emphasis-val {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .dose-capture-btn {
+      appearance: none;
+      width: 100%;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-bg);
+      color: #065F46;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Main HUD body */
+    .body {
+      flex: 1;
+      padding: 10px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .variant-caption {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      line-height: 1.4;
+    }
+
+    .variant-caption strong {
+      color: var(--ink);
+    }
+
+    /* Step card */
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ink);
+      border-radius: 16px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step-card.alert {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      border-left-color: var(--amber);
+    }
+
+    .step-card.over {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+      border-left-color: var(--emerald);
+    }
+
+    .step-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-main {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .step-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--surface-muted);
+      color: var(--ink);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-card.alert .step-badge {
+      background: var(--amber);
+      color: #FFFFFF;
+    }
+
+    .step-card.over .step-badge {
+      background: var(--emerald);
+      color: #FFFFFF;
+    }
+
+    .step-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    /* Variant B: Proportional Segmented Timeline inside step card */
+    .seg-timeline {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .seg {
+      height: 10px;
+      border-radius: 5px;
+      background: #E5E7EB;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .seg-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.2s linear, background-color 0.2s ease;
+    }
+
+    .seg-labels {
+      display: flex;
+      gap: 4px;
+      margin-top: 1px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seg-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .seg-label.active {
+      color: var(--blue);
+    }
+
+    .seg-label.alert {
+      color: var(--amber);
+    }
+
+    .seg-label.done {
+      color: var(--ink-secondary);
+    }
+
+    /* Unified HUD card */
+    .hud-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-weight-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hud-weight-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .hud-weight {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .hud-target {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .hud-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .hud-side-row {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+
+    .hud-side-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .hud-side-val {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .hud-side-val.flow {
+      color: var(--emerald);
+    }
+
+    /* Bars */
+    .meter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .meter-head .big-rem {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: -0.01em;
+    }
+
+    .meter-head .big-rem.alert {
+      color: var(--amber);
+    }
+
+    .meter-head .big-rem.over {
+      color: var(--emerald);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      overflow: hidden;
+    }
+
+    .bar-track.thin {
+      height: 8px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s linear, background-color 0.2s ease;
+    }
+
+    .bar-fill.weight { background: var(--ink); }
+    .bar-fill.weight.done { background: var(--emerald); }
+    .bar-fill.time { background: var(--blue); }
+    .bar-fill.time.alert {
+      background: var(--amber);
+      animation: pulseBar 0.9s ease-in-out infinite;
+    }
+    .bar-fill.time.over { background: var(--emerald); }
+
+    @keyframes pulseBar {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    .total-time-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* Variant C: Circular Countdown Ring */
+    .ring-wrap {
+      width: 102px;
+      height: 102px;
+      position: relative;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-svg {
+      width: 102px;
+      height: 102px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: var(--surface-muted);
+      stroke-width: 8;
+    }
+
+    .ring-fg {
+      fill: none;
+      stroke: var(--blue);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.2s linear, stroke 0.2s ease;
+    }
+
+    .ring-fg.alert { stroke: var(--amber); }
+    .ring-fg.over { stroke: var(--emerald); }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+    }
+
+    .ring-caption {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .ring-sec {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .ring-sec.alert { color: var(--amber); }
+    .ring-sec.over { color: var(--emerald); }
+
+    .ring-elapsed {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .hud-flow-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      border-radius: 7px;
+      padding: 2px 7px;
+      width: fit-content;
+      margin-top: 2px;
+    }
+
+    /* Mini chart */
+    .chart-wrap {
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 2px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 3px;
+      border-radius: 2px;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 76px;
+      display: block;
+    }
+
+    /* Action buttons */
+    .ctrl-row {
+      display: grid;
+      grid-template-columns: 0.85fr 0.95fr 1.45fr 0.75fr;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .ctrl-btn.emerald {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #FFFFFF;
+    }
+
+    .ctrl-btn.ghost {
+      background: var(--surface-muted);
+      border-color: transparent;
+    }
+
+    /* Simulator panel */
+    .sim-box {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sim-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-secondary);
+    }
+
+    .recipe-select {
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 7px;
+    }
+
+    .sim-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sim-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sim-btn.active {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+      color: var(--blue);
+    }
+
+    .sim-btn.amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="preview-bar">
+      <div class="preview-bar-top">
+        <span class="preview-title">남은 시간 UI 비교 프리뷰 (3안)</span>
+        <a class="preview-back" href="./">앱으로 돌아가기</a>
+      </div>
+      <div class="variant-tabs">
+        <button type="button" class="variant-tab active" data-variant="a">
+          안 A<br>듀얼 바
+        </button>
+        <button type="button" class="variant-tab" data-variant="b">
+          안 B<br>세그먼트 타임라인
+        </button>
+        <button type="button" class="variant-tab" data-variant="c">
+          안 C<br>원형 카운트다운
+        </button>
+      </div>
+    </div>
+
+    <div class="topbar">
+      <div class="header-row">
+        <button type="button" class="icon-btn" aria-label="뒤로">←</button>
+        <span class="recipe-title" id="recipeTitle">랜스 더블블룸 15g</span>
+        <span class="ble-pill"><span class="ble-dot"></span>Felicita · 92%</span>
+      </div>
+      <div class="dose-temp">
+        <div class="emphasis" id="doseBox">
+          <span class="emphasis-label" id="doseLabel">원두 (탭 수정)</span>
+          <span class="emphasis-val" id="doseVal">15g</span>
+        </div>
+        <div class="emphasis">
+          <span class="emphasis-label">물온도</span>
+          <span class="emphasis-val" id="tempVal">94°C</span>
+        </div>
+      </div>
+      <button type="button" class="dose-capture-btn" id="doseCaptureBtn">
+        현재 15.6g 원두 반영 · 영점 (옵션 C 미리보기)
+      </button>
+    </div>
+
+    <div class="body">
+      <div class="variant-caption" id="variantCaption"></div>
+
+      <div class="step-card" id="stepCard"></div>
+
+      <div class="hud-card" id="hudCard"></div>
+
+      <div class="ctrl-row">
+        <button type="button" class="ctrl-btn">영점</button>
+        <button type="button" class="ctrl-btn primary" id="playToggleBtn">진행 중</button>
+        <button type="button" class="ctrl-btn emerald">완료 · 저장</button>
+        <button type="button" class="ctrl-btn ghost" id="resetBtn">리셋</button>
+      </div>
+
+      <div class="sim-box">
+        <div class="sim-head">
+          <span>시뮬레이션 컨트롤</span>
+          <select class="recipe-select" id="recipeSelect">
+            <option value="lance">랜스 더블블룸 15g</option>
+            <option value="kasuya">테츠 카스야 4:6 20g</option>
+            <option value="ufoA">UFO 공식 A필터</option>
+          </select>
+        </div>
+        <div class="sim-btns">
+          <button type="button" class="sim-btn active" id="simRunBtn">⏸ 일시정지</button>
+          <button type="button" class="sim-btn amber" id="simAlertBtn">5초 전 체험</button>
+          <button type="button" class="sim-btn" id="simPlus10">+10초</button>
+          <button type="button" class="sim-btn" id="simOverBtn">완료 초과(+15초)</button>
+          <button type="button" class="sim-btn" id="simResetBtn">0초로</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const RECIPES = {
+      lance: {
+        title: "랜스 더블블룸 15g",
+        dose: 15,
+        temp: "94°C",
+        water: 250,
+        totalTime: 150,
+        steps: [
+          { time: 0, duration: 30, label: "1차 블룸", target: 50, delta: 50, note: "원두 전체가 고르게 젖도록 주입" },
+          { time: 30, duration: 30, label: "2차 블룸", target: 100, delta: 50, note: "잔류 가스 배출을 위해 50g 추가" },
+          { time: 60, duration: 90, label: "메인 푸어", target: 250, delta: 150, note: "일정한 속도로 250g까지 주입 후 스월링" },
+          { time: 150, duration: 0, label: "추출 완료", target: 250, delta: 0, note: "드리퍼 제거 후 서빙" },
+        ],
+      },
+      kasuya: {
+        title: "테츠 카스야 4:6 20g",
+        dose: 20,
+        temp: "92°C",
+        water: 300,
+        totalTime: 210,
+        steps: [
+          { time: 0, duration: 45, label: "1차 푸어", target: 50, delta: 50, note: "단맛 강조 50g" },
+          { time: 45, duration: 45, label: "2차 푸어", target: 120, delta: 70, note: "첫 40% 밸런스 구간 완료" },
+          { time: 90, duration: 45, label: "3차 푸어", target: 180, delta: 60, note: "농도 조절 구간 시작" },
+          { time: 135, duration: 45, label: "4차 푸어", target: 240, delta: 60, note: "60g 추가 주입" },
+          { time: 180, duration: 30, label: "5차 푸어", target: 300, delta: 60, note: "최종 300g까지 주입 후 배수" },
+          { time: 210, duration: 0, label: "추출 완료", target: 300, delta: 0, note: "3:30 전후 마무리" },
+        ],
+      },
+      ufoA: {
+        title: "UFO 공식 A필터",
+        dose: 13.5,
+        temp: "92°C",
+        water: 225,
+        totalTime: 180,
+        steps: [
+          { time: 0, duration: 30, label: "1차(블룸)", target: 45, delta: 45, note: "부드럽게 원을 그리며 45g 주입" },
+          { time: 30, duration: 30, label: "2차 푸어", target: 90, delta: 45, note: "일정한 원형 푸어로 90g" },
+          { time: 60, duration: 30, label: "3차 푸어", target: 135, delta: 45, note: "원형 푸어로 135g" },
+          { time: 90, duration: 30, label: "4차(센터)", target: 180, delta: 45, note: "중앙 직선 주수로 180g" },
+          { time: 120, duration: 60, label: "5차(센터)", target: 225, delta: 45, note: "중앙 직선 주수로 225g 마무리" },
+          { time: 180, duration: 0, label: "추출 완료", target: 225, delta: 0, note: "3:00~3:30 드로우다운 완료" },
+        ],
+      },
+    };
+
+    const CAPTIONS = {
+      a: "<strong>안 A · 듀얼 프로그레스 바</strong> (Filtru · Timer.Coffee 참고): 무게 바 바로 아래에 <strong>단계 남은 시간 바</strong>를 같은 너비로 나란히 배치해 물양과 시간 진행률을 한눈에 비교합니다.",
+      b: "<strong>안 B · 세그먼트 타임라인</strong> (Filtru 단계 타임라인 참고): 상단 단계 카드에 전체 단계를 비율대로 쪼갠 <strong>구간 바</strong>를 넣어 현재 위치·완료 구간·남은 시간을 동시에 파악합니다.",
+      c: "<strong>안 C · 원형 카운트다운 링</strong> (Timer.Coffee · Acaia Brewguide 참고): 우측에 큰 <strong>원형 잔여시간 링</strong>을 배치해 주전자 들었을 때 주변 시야만으로도 남은 초가 직관적으로 읽힙니다.",
+    };
+
+    const state = {
+      variant: "a",
+      recipeKey: "lance",
+      elapsed: 12,
+      playing: true,
+      doseApplied: false,
+      scaleFactor: 1,
+    };
+
+    const fmt = (sec) => {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    const fmtShort = (sec) => {
+      const s = Math.max(0, Math.ceil(sec));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    function getRecipe() {
+      const base = RECIPES[state.recipeKey];
+      if (!state.doseApplied) return base;
+      const factor = state.scaleFactor;
+      let prev = 0;
+      return {
+        ...base,
+        dose: Number((base.dose * factor).toFixed(1)),
+        water: Math.round(base.water * factor),
+        steps: base.steps.map((s) => {
+          const target = Math.round(s.target * factor);
+          const delta = s.delta > 0 ? Math.max(0, target - prev) : 0;
+          prev = target;
+          return { ...s, target, delta };
+        }),
+      };
+    }
+
+    function simulateWeightAndFlow(recipe, elapsed) {
+      let idx = 0;
+      for (let i = 0; i < recipe.steps.length; i++) {
+        if (elapsed >= recipe.steps[i].time) idx = i;
+      }
+      const step = recipe.steps[idx];
+      const prevTarget = idx > 0 ? recipe.steps[idx - 1].target : 0;
+      const stepElapsed = Math.max(0, elapsed - step.time);
+      const pourDur = Math.min(14, Math.max(7, step.duration * 0.35));
+
+      let w = prevTarget;
+      let f = 0;
+      if (step.delta === 0) {
+        w = step.target;
+        f = 0;
+      } else if (stepElapsed < pourDur) {
+        const p = stepElapsed / pourDur;
+        w = prevTarget + step.delta * p;
+        f = step.delta / pourDur;
+      } else {
+        w = step.target;
+        f = Math.max(0, 0.3 * Math.max(0, 1 - (stepElapsed - pourDur) / 8));
+      }
+      return { weight: w, flow: f, activeIdx: idx, step };
+    }
+
+    function buildChartSvg(recipe, elapsed) {
+      const W = 340, H = 76;
+      const maxT = Math.max(recipe.totalTime, elapsed, 30);
+      const maxW = recipe.water * 1.1;
+      const wPts = [];
+      const fPts = [];
+      const samples = 48;
+      for (let i = 0; i <= samples; i++) {
+        const t = (elapsed * i) / samples;
+        const sim = simulateWeightAndFlow(recipe, t);
+        const x = (t / maxT) * W;
+        const yw = H - 6 - (sim.weight / maxW) * (H - 14);
+        const yf = H - 6 - (Math.min(14, sim.flow) / 14) * (H - 14);
+        wPts.push(`${x.toFixed(1)},${yw.toFixed(1)}`);
+        fPts.push(`${x.toFixed(1)},${yf.toFixed(1)}`);
+      }
+      return `
+        <div class="chart-wrap">
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#111827"></i>무게</span>
+            <span><i class="legend-dot" style="background:#059669"></i>유량</span>
+          </div>
+          <svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+            <line x1="0" y1="${H - 6}" x2="${W}" y2="${H - 6}" stroke="#EAECF0" stroke-width="1" />
+            <polyline fill="none" stroke="#059669" stroke-width="1.8" stroke-opacity="0.7" points="${fPts.join(" ")}" />
+            <polyline fill="none" stroke="#111827" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${wPts.join(" ")}" />
+          </svg>
+        </div>
+      `;
+    }
+
+    function render() {
+      const recipe = getRecipe();
+      const sim = simulateWeightAndFlow(recipe, state.elapsed);
+      const step = sim.step;
+      const activeIdx = sim.activeIdx;
+      const next = activeIdx + 1 < recipe.steps.length ? recipe.steps[activeIdx + 1] : null;
+      const isOver = state.elapsed >= recipe.totalTime;
+      const remaining = step.duration > 0 ? Math.max(0, step.time + step.duration - state.elapsed) : 0;
+      const isAlert = !isOver && next !== null && remaining > 0 && remaining <= 5;
+      const weightPct = Math.min(100, Math.max(0, (sim.weight / step.target) * 100));
+      const weightDone = sim.weight >= step.target - 0.5;
+      const timePct = step.duration > 0 ? Math.min(100, Math.max(0, ((state.elapsed - step.time) / step.duration) * 100)) : 100;
+      const remainPct = Math.max(0, 100 - timePct);
+      const stateCls = isOver ? "over" : isAlert ? "alert" : "";
+
+      // Header
+      document.getElementById("recipeTitle").textContent = recipe.title;
+      document.getElementById("doseVal").textContent = `${recipe.dose}g`;
+      document.getElementById("tempVal").textContent = recipe.temp;
+      const doseBox = document.getElementById("doseBox");
+      const doseLabel = document.getElementById("doseLabel");
+      const doseBtn = document.getElementById("doseCaptureBtn");
+      doseBox.className = state.doseApplied ? "emphasis scaled" : "emphasis";
+      doseLabel.textContent = state.doseApplied ? "원두 · 비율 반영" : "원두 (탭 수정)";
+      const sampleDose = Number((RECIPES[state.recipeKey].dose + 0.6).toFixed(1));
+      doseBtn.textContent = state.doseApplied
+        ? `비율 반영됨 (${recipe.dose}g → 총 ${recipe.water}g) · 탭해서 해제`
+        : `현재 ${sampleDose}g 원두 반영 · 영점 (옵션 C 미리보기)`;
+
+      document.getElementById("variantCaption").innerHTML = CAPTIONS[state.variant];
+
+      // Step card
+      const stepCard = document.getElementById("stepCard");
+      stepCard.className = `step-card ${stateCls}`;
+      const badgeText = isOver
+        ? `+${fmt(state.elapsed - recipe.totalTime)}`
+        : isAlert
+          ? `${Math.ceil(remaining)}초 후 다음`
+          : `남은 ${fmtShort(remaining)}`;
+      const stepMain = isAlert && next
+        ? `다음: ${next.label} (+${next.delta}g → ${next.target}g)`
+        : `${step.label}${step.delta > 0 ? ` · +${step.delta}g → ${step.target}g` : ""}`;
+      const stepSub = isOver
+        ? "타이머 계속 진행 중 · 완료 시 [완료 · 저장] 누르기"
+        : isAlert && next
+          ? next.note
+          : step.note;
+
+      let segHtml = "";
+      if (state.variant === "b") {
+        const timedSteps = recipe.steps.filter((s) => s.duration > 0);
+        const totalDur = timedSteps.reduce((acc, s) => acc + s.duration, 0);
+        const segs = timedSteps.map((s, idx) => {
+          const flex = ((s.duration / totalDur) * 100).toFixed(2);
+          let fillPct = 0;
+          let fillColor = "#111827";
+          let labelCls = "";
+          if (state.elapsed >= s.time + s.duration) {
+            fillPct = 100;
+            fillColor = "#059669";
+            labelCls = "done";
+          } else if (idx === activeIdx) {
+            fillPct = Math.min(100, Math.max(0, ((state.elapsed - s.time) / s.duration) * 100));
+            fillColor = isAlert ? "#D97706" : "#2563EB";
+            labelCls = isAlert ? "alert" : "active";
+          }
+          return { flex, fillPct, fillColor, label: s.label, labelCls };
+        });
+        segHtml = `
+          <div class="seg-timeline">
+            ${segs.map((g) => `<div class="seg" style="flex:${g.flex}"><div class="seg-fill" style="width:${g.fillPct.toFixed(1)}%;background:${g.fillColor}"></div></div>`).join("")}
+          </div>
+          <div class="seg-labels">
+            ${segs.map((g) => `<div class="seg-label ${g.labelCls}" style="flex:${g.flex}">${g.label}</div>`).join("")}
+          </div>
+        `;
+      }
+
+      stepCard.innerHTML = `
+        <div class="step-top">
+          <span class="step-main">${stepMain}</span>
+          <span class="step-badge">${badgeText}</span>
+        </div>
+        <span class="step-sub">${stepSub}</span>
+        ${segHtml}
+      `;
+
+      // HUD card by variant
+      const hudCard = document.getElementById("hudCard");
+      if (state.variant === "a") {
+        hudCard.innerHTML = `
+          <div class="hud-top-row">
+            <div class="hud-weight-block">
+              <div class="hud-weight-line">
+                <span class="hud-weight">${sim.weight.toFixed(1)}</span>
+                <span class="hud-target">/ ${step.target} g</span>
+              </div>
+            </div>
+            <div class="hud-side">
+              <div class="hud-side-row">
+                <span class="hud-side-label">경과</span>
+                <span class="hud-side-val">${fmt(state.elapsed)}</span>
+              </div>
+              <div class="hud-side-row">
+                <span class="hud-side-label">유량</span>
+                <span class="hud-side-val flow">${sim.flow.toFixed(1)} g/s</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="meter-group">
+            <div class="meter-head">
+              <span>물 무게 진행률</span>
+              <span>${Math.round(weightPct)}%</span>
+            </div>
+            <div class="bar-track thin">
+              <div class="bar-fill weight ${weightDone ? "done" : ""}" style="width:${weightPct.toFixed(1)}%"></div>
+            </div>
+          </div>
+
+          <div class="meter-group">
+            <div class="meter-head">
+              <span>${isOver ? "레시피 기준 시간 초과" : `${step.label} 남은 시간`}</span>
+              <span class="big-rem ${stateCls}">${isOver ? `+${fmt(state.elapsed - recipe.totalTime)}` : `-${fmtShort(remaining)}`}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill time ${stateCls}" style="width:${isOver ? 100 : remainPct.toFixed(1)}%"></div>
+            </div>
+            <div class="total-time-sub">
+              <span>총 ${fmt(recipe.totalTime)} 기준</span>
+              <span>${isOver ? "완료 · 저장 대기" : `전체 남은 ${fmt(Math.max(0, recipe.totalTime - state.elapsed))}`}</span>
+            </div>
+          </div>
+
+          ${buildChartSvg(recipe, state.elapsed)}
+        `;
+      } else if (state.variant === "b") {
+        hudCard.innerHTML = `
+          <div class="hud-top-row">
+            <div class="hud-weight-block">
+              <div class="hud-weight-line">
+                <span class="hud-weight">${sim.weight.toFixed(1)}</span>
+                <span class="hud-target">/ ${step.target} g</span>
+              </div>
+            </div>
+            <div class="hud-side">
+              <div class="hud-side-row">
+                <span class="hud-side-label">남음</span>
+                <span class="hud-side-val" style="color:${isOver ? "#059669" : isAlert ? "#D97706" : "#2563EB"}">${isOver ? `+${fmt(state.elapsed - recipe.totalTime)}` : fmtShort(remaining)}</span>
+              </div>
+              <div class="hud-side-row">
+                <span class="hud-side-label">유량</span>
+                <span class="hud-side-val flow">${sim.flow.toFixed(1)} g/s</span>
+              </div>
+            </div>
+          </div>
+          <div class="bar-track thin">
+            <div class="bar-fill weight ${weightDone ? "done" : ""}" style="width:${weightPct.toFixed(1)}%"></div>
+          </div>
+          <div class="total-time-sub">
+            <span>경과 ${fmt(state.elapsed)} / ${fmt(recipe.totalTime)}</span>
+            <span>${isOver ? "추출 완료 후 저장" : `다음 단계 ${next ? fmt(next.time) : fmt(recipe.totalTime)}`}</span>
+          </div>
+          ${buildChartSvg(recipe, state.elapsed)}
+        `;
+      } else {
+        const R = 42;
+        const C = 2 * Math.PI * R;
+        const progress = isOver ? 0 : Math.max(0, Math.min(1, remaining / Math.max(1, step.duration)));
+        const offset = C * (1 - progress);
+        hudCard.innerHTML = `
+          <div class="hud-top-row">
+            <div class="hud-weight-block">
+              <div class="hud-weight-line">
+                <span class="hud-weight">${sim.weight.toFixed(1)}</span>
+                <span class="hud-target">/ ${step.target} g</span>
+              </div>
+              <div class="bar-track thin" style="margin:6px 0 4px;">
+                <div class="bar-fill weight ${weightDone ? "done" : ""}" style="width:${weightPct.toFixed(1)}%"></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span class="hud-flow-chip">${sim.flow.toFixed(1)} g/s</span>
+                <span style="font-size:11px;font-weight:700;color:#9CA3AF;">총 ${fmt(recipe.totalTime)}</span>
+              </div>
+            </div>
+
+            <div class="ring-wrap">
+              <svg class="ring-svg" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="${R}"></circle>
+                <circle class="ring-fg ${stateCls}" cx="50" cy="50" r="${R}"
+                  stroke-dasharray="${C.toFixed(2)}"
+                  stroke-dashoffset="${isOver ? 0 : offset.toFixed(2)}"></circle>
+              </svg>
+              <div class="ring-center">
+                <span class="ring-caption">${isOver ? "초과" : "남은 시간"}</span>
+                <span class="ring-sec ${stateCls}">${isOver ? `+${fmtShort(state.elapsed - recipe.totalTime)}` : fmtShort(remaining)}</span>
+                <span class="ring-elapsed">경과 ${fmt(state.elapsed)}</span>
+              </div>
+            </div>
+          </div>
+          ${buildChartSvg(recipe, state.elapsed)}
+        `;
+      }
+
+      document.getElementById("simRunBtn").textContent = state.playing ? "⏸ 일시정지" : "▶ 재생";
+      document.getElementById("simRunBtn").className = state.playing ? "sim-btn active" : "sim-btn";
+      document.getElementById("playToggleBtn").textContent = state.playing ? "진행 중" : "일시정지";
+    }
+
+    document.querySelectorAll(".variant-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".variant-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.variant = btn.dataset.variant;
+        render();
+      });
+    });
+
+    document.getElementById("recipeSelect").addEventListener("change", (e) => {
+      state.recipeKey = e.target.value;
+      state.elapsed = 12;
+      render();
+    });
+
+    document.getElementById("doseCaptureBtn").addEventListener("click", () => {
+      const base = RECIPES[state.recipeKey];
+      state.doseApplied = !state.doseApplied;
+      state.scaleFactor = (base.dose + 0.6) / base.dose;
+      render();
+    });
+
+    const togglePlay = () => { state.playing = !state.playing; render(); };
+    document.getElementById("simRunBtn").addEventListener("click", togglePlay);
+    document.getElementById("playToggleBtn").addEventListener("click", togglePlay);
+
+    document.getElementById("simAlertBtn").addEventListener("click", () => {
+      const recipe = RECIPES[state.recipeKey];
+      const nextStep = recipe.steps.find((s) => s.time > 0 && s.delta > 0);
+      state.elapsed = nextStep ? nextStep.time - 4.5 : 25.5;
+      state.playing = true;
+      render();
+    });
+
+    document.getElementById("simPlus10").addEventListener("click", () => {
+      state.elapsed += 10;
+      render();
+    });
+
+    document.getElementById("simOverBtn").addEventListener("click", () => {
+      state.elapsed = RECIPES[state.recipeKey].totalTime + 15;
+      render();
+    });
+
+    const resetSim = () => {
+      state.elapsed = 0;
+      render();
+    };
+    document.getElementById("simResetBtn").addEventListener("click", resetSim);
+    document.getElementById("resetBtn").addEventListener("click", resetSim);
+
+    setInterval(() => {
+      if (!state.playing) return;
+      state.elapsed += 0.25;
+      render();
+    }, 250);
+
+    render();
+  </script>
+</body>
+</html>

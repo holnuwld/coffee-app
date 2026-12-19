@@ -10,7 +10,6 @@ import {
   type IMyBrewRecipe,
   formatGrindDisplay,
   getGrinderById,
-  isPlausibleCoffeeDose,
   scalePourRecipeForDose,
 } from "../data/my-recipes.data";
 import { navigateTo } from "../utilities/navigation.utility";
@@ -140,14 +139,6 @@ const resolvePreTareWeight = (fallbackWeight: number): number => {
   return fallbackWeight;
 };
 
-const maybeApplyDoseFromWeight = (weightGrams: number): void => {
-  const base = activePourRecipeSignal.peek();
-  if (!base) return;
-  if (!isPlausibleCoffeeDose(weightGrams, base.dose)) return;
-  const rounded = Number(weightGrams.toFixed(1));
-  pourActualDoseSignal.value = Math.abs(rounded - base.dose) >= 0.1 ? rounded : null;
-};
-
 export const setPourActualDose = (doseGrams: number | null): void => {
   if (doseGrams === null || !Number.isFinite(doseGrams) || doseGrams <= 0) {
     pourActualDoseSignal.value = null;
@@ -220,17 +211,15 @@ export const processScaleWeightForPour = (
   const prev = prevWeightGrams;
   prevWeightGrams = weightGrams;
 
-  // Detect physical Tare on the scale (e.g. after adding coffee grounds)
+  // Detect physical Tare on the scale — only arms auto-start (never alters coffee dose automatically).
   if (prev >= 2.0 && Math.abs(weightGrams) <= 0.3) {
     if (phase === "idle" || phase === "armed") {
-      maybeApplyDoseFromWeight(resolvePreTareWeight(prev));
       recentPreTareWeights = [];
       pourPhaseSignal.value = "armed";
       armedBaseWeight = 0;
       return;
     }
     if (phase === "running" && pourElapsedSecondsSignal.peek() <= 3) {
-      maybeApplyDoseFromWeight(resolvePreTareWeight(prev));
       recentPreTareWeights = [];
       clearElapsedInterval();
       pourPhaseSignal.value = "armed";
@@ -330,12 +319,6 @@ export const startPourSession = (recipe: IMyBrewRecipe, setup: IBrewSetupDraft):
 };
 
 export const tareAndArmPour = async (): Promise<void> => {
-  if (pourPhaseSignal.peek() !== "running") {
-    const liveWeight = latestScaleReadingSignal.peek()?.weightGrams ?? prevWeightGrams;
-    const candidate =
-      recentPreTareWeights.length > 0 ? resolvePreTareWeight(liveWeight) : liveWeight;
-    maybeApplyDoseFromWeight(candidate);
-  }
   await tareActiveScale();
   recentPreTareWeights = [];
   armedBaseWeight = 0;
@@ -343,6 +326,31 @@ export const tareAndArmPour = async (): Promise<void> => {
   if (pourPhaseSignal.peek() !== "running") {
     pourPhaseSignal.value = "armed";
   }
+};
+
+/**
+ * Option C explicit dose capture: applies the current settled scale weight as actual coffee dose
+ * (scaling brew-ratio water targets proportionally), then tares and arms the scale.
+ */
+export const applyCurrentWeightAsDoseAndTare = async (): Promise<boolean> => {
+  const phase = pourPhaseSignal.peek();
+  if (phase === "running" && pourElapsedSecondsSignal.peek() > 10) return false;
+  const liveWeight = latestScaleReadingSignal.peek()?.weightGrams ?? prevWeightGrams;
+  const candidate =
+    recentPreTareWeights.length > 0 ? resolvePreTareWeight(liveWeight) : liveWeight;
+  if (!Number.isFinite(candidate) || candidate < 1.0 || candidate > 200) {
+    return false;
+  }
+  setPourActualDose(candidate);
+  await tareActiveScale();
+  clearElapsedInterval();
+  recentPreTareWeights = [];
+  armedBaseWeight = 0;
+  prevWeightGrams = 0;
+  pourElapsedSecondsSignal.value = 0;
+  pourSamplesSignal.value = [];
+  pourPhaseSignal.value = "armed";
+  return true;
 };
 
 export const resetPourSession = (): void => {

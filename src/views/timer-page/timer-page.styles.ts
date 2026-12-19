@@ -281,6 +281,29 @@ export const TimerPageStyles = css`
     color: var(--brew-color-on-tertiary-container);
   }
 
+  .dose-capture-btn {
+    appearance: none;
+    width: 100%;
+    border: 1px dashed var(--brew-color-outline-variant);
+    background: var(--brew-color-surface-container-low);
+    color: var(--brew-color-on-surface-variant);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: not-allowed;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dose-capture-btn.ready {
+    border-style: solid;
+    border-color: #a7f3d0;
+    background: var(--brew-color-tertiary-container);
+    color: var(--brew-color-on-tertiary-container);
+    cursor: pointer;
+  }
+
   .dose-editor-bar {
     display: flex;
     align-items: center;

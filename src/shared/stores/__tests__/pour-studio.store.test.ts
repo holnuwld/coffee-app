@@ -16,6 +16,7 @@ import {
   addMyBean,
   addMyDripper,
   addMyFilter,
+  applyCurrentWeightAsDoseAndTare,
   deletePourBrewLog,
   effectivePourRecipeSignal,
   getLastGrindIndex,
@@ -34,6 +35,7 @@ import {
   setPourActualDose,
   startPourSession,
   startPourTimerManual,
+  tareAndArmPour,
   updatePourBrewLog,
 } from "../pour-studio.store";
 import { latestScaleReadingSignal } from "../telemetry.store";
@@ -261,7 +263,7 @@ describe("my-recipes.data & pour-studio.store", () => {
     expect(scaled.steps[2].delta).toBe(156);
   });
 
-  it("auto-captures coffee dose on physical Tare, ignores dripper Tare, and supports manual override", () => {
+  it("never alters coffee dose on regular Tare, and scales explicitly via applyCurrentWeightAsDoseAndTare (Option C)", async () => {
     const lance = MY_RECIPES[0];
     startPourSession(lance, {
       bean: "에티오피아 워시드",
@@ -272,23 +274,60 @@ describe("my-recipes.data & pour-studio.store", () => {
       filter: "T-90",
     });
 
-    // Taring a heavy dripper (220g -> 0g) must NOT be treated as coffee dose
-    processScaleWeightForPour(220.0, 0.0, 1000);
-    processScaleWeightForPour(220.0, 0.0, 1200);
+    // Regular physical Tare after 15.6g MUST NOT auto-change dose
+    processScaleWeightForPour(15.6, 0.0, 1000);
+    processScaleWeightForPour(15.6, 0.0, 1200);
     processScaleWeightForPour(0.0, 0.0, 1400);
     expect(pourActualDoseSignal.value).toBeNull();
     expect(effectivePourRecipeSignal.value?.water).toBe(250);
+    expect(pourPhaseSignal.value).toBe("armed");
 
-    // Adding 15.6g coffee and pressing physical Tare scales targets to 260g
-    processScaleWeightForPour(15.6, 0.0, 2000);
-    processScaleWeightForPour(15.6, 0.0, 2200);
-    processScaleWeightForPour(0.0, 0.0, 2500);
+    // Regular in-app Tare MUST NOT auto-change dose either
+    latestScaleReadingSignal.value = {
+      timeMs: 2000,
+      weightGrams: 15.6,
+      flowRateGramsPerSecond: 0,
+      batteryPercent: 90,
+    };
+    await tareAndArmPour();
+    expect(pourActualDoseSignal.value).toBeNull();
+    expect(effectivePourRecipeSignal.value?.water).toBe(250);
+
+    // Explicit button returns false when scale reads < 1.0g
+    latestScaleReadingSignal.value = {
+      timeMs: 2500,
+      weightGrams: 0.4,
+      flowRateGramsPerSecond: 0,
+      batteryPercent: 90,
+    };
+    expect(await applyCurrentWeightAsDoseAndTare()).toBe(false);
+
+    // Explicit button with 15.6g scales targets to 260g and arms auto-start
+    latestScaleReadingSignal.value = {
+      timeMs: 3000,
+      weightGrams: 15.6,
+      flowRateGramsPerSecond: 0,
+      batteryPercent: 90,
+    };
+    processScaleWeightForPour(15.6, 0.0, 3200);
+    expect(await applyCurrentWeightAsDoseAndTare()).toBe(true);
     expect(pourActualDoseSignal.value).toBe(15.6);
     expect(effectivePourRecipeSignal.value?.water).toBe(260);
     expect(effectivePourRecipeSignal.value?.steps[0].target).toBe(52);
     expect(pourPhaseSignal.value).toBe("armed");
 
-    // Manual override and reset
+    // Explicit button also allows scaling far outside +-40% (e.g. 15g -> 24g)
+    latestScaleReadingSignal.value = {
+      timeMs: 4000,
+      weightGrams: 24.0,
+      flowRateGramsPerSecond: 0,
+      batteryPercent: 90,
+    };
+    expect(await applyCurrentWeightAsDoseAndTare()).toBe(true);
+    expect(pourActualDoseSignal.value).toBe(24.0);
+    expect(effectivePourRecipeSignal.value?.water).toBe(400);
+
+    // Manual override and save
     setPourActualDose(16.2);
     expect(pourActualDoseSignal.value).toBe(16.2);
     expect(effectivePourRecipeSignal.value?.water).toBe(270);
@@ -302,9 +341,6 @@ describe("my-recipes.data & pour-studio.store", () => {
       note: "",
     });
     expect(saved?.actualDose).toBe(16.2);
-    expect(pourActualDoseSignal.value).toBeNull();
-
-    setPourActualDose(null);
     expect(pourActualDoseSignal.value).toBeNull();
   });
 });
