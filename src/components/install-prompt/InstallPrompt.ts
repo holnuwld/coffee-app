@@ -35,13 +35,13 @@ export class InstallPrompt extends SignalWatcher(LitElement) {
     return html`
       <brew-bottom-sheet
         ?open="${canShowInstallPromptSignal.value}"
-        label="Install BrewMe"
+        label="Brewing Station 설치"
         @sheet-scrim-click="${dismissInstallPrompt}"
       >
         <div class="header">
           <brew-icon-button
             .svgIcon="${CLOSE_ICON}"
-            aria-label="Not now"
+            aria-label="나중에"
             @icon-click="${dismissInstallPrompt}"
           ></brew-icon-button>
         </div>
@@ -50,12 +50,12 @@ export class InstallPrompt extends SignalWatcher(LitElement) {
           <img
             class="preview"
             src="${resolveAppHref("/screenshots/home.png")}"
-            alt="BrewMe home screen"
+            alt="Brewing Station 홈 화면"
           />
           <img
             class="preview"
             src="${resolveAppHref("/screenshots/calculator.png")}"
-            alt="BrewMe ratio calculator screen"
+            alt="Brewing Station 계산기 화면"
           />
         </div>
 
@@ -68,19 +68,18 @@ export class InstallPrompt extends SignalWatcher(LitElement) {
             height="56"
           />
           <div class="identity-text">
-            <div class="app-name">BrewMe</div>
-            <div class="app-url">brewme.app</div>
+            <div class="app-name">Brewing Station</div>
+            <div class="app-url">holnuwld.github.io/coffee-app</div>
           </div>
         </div>
 
         <p class="pitch">
-          Install BrewMe for a full-screen app experience that works offline, right from your home
-          screen.
+          홈 화면에 설치하면 주소창 없이 전체 화면 앱처럼 오프라인에서도 바로 사용할 수 있습니다.
         </p>
 
         <div class="actions">
-          <brew-button variant="text" @button-click="${dismissInstallPrompt}">Not now</brew-button>
-          <brew-button variant="filled" @button-click="${this._install}">Install</brew-button>
+          <brew-button variant="text" @button-click="${dismissInstallPrompt}">나중에</brew-button>
+          <brew-button variant="filled" @button-click="${this._install}">설치</brew-button>
         </div>
       </brew-bottom-sheet>
     `;

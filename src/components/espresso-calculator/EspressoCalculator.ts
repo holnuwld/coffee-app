@@ -61,7 +61,7 @@ export class EspressoCalculator extends LitElement {
   render(): HTMLTemplateResult {
     return html`
       <brew-text-field
-        label="Dose in (g)"
+        label="도징량 · 원두 (g)"
         type="number"
         min="0"
         .value="${String(this.doseIn)}"
@@ -69,7 +69,7 @@ export class EspressoCalculator extends LitElement {
       ></brew-text-field>
 
       <brew-text-field
-        label="Coffee : Water ratio"
+        label="추출 비율 (원두 : 추출량)"
         type="number"
         min="0"
         prefix-text="1:"
@@ -78,7 +78,7 @@ export class EspressoCalculator extends LitElement {
       ></brew-text-field>
 
       <brew-text-field
-        label="Dose out / shot yield (g)"
+        label="추출량 · 수율 (g)"
         type="number"
         min="0"
         .value="${String(this.doseOut)}"
@@ -88,25 +88,25 @@ export class EspressoCalculator extends LitElement {
       <div class="dial-in-card">
         <div class="dial-in-header">
           <brew-icon .svg="${INFO_ICON_SVG}" size="20"></brew-icon>
-          <span class="dial-in-title">Dial it in</span>
+          <span class="dial-in-title">다이얼링 가이드</span>
         </div>
         <ul class="dial-in-list">
-          <li><strong>Sour / thin:</strong> grind finer, or raise the dose.</li>
-          <li><strong>Bitter / harsh:</strong> grind coarser, or shorten the shot time.</li>
-          <li><strong>Weak / watery:</strong> lower the ratio, or check for channeling.</li>
+          <li><strong>시거나 밍밍함 (과소추출):</strong> 분쇄도를 더 가늘게 조절하거나 도징량을 늘려보세요.</li>
+          <li><strong>쓰거나 떫음 (과다추출):</strong> 분쇄도를 더 굵게 조절하거나 추출 시간을 줄여보세요.</li>
+          <li><strong>연하고 바디감이 약함:</strong> 추출 비율을 낮추거나(추출량 감소) 채널링을 확인해보세요.</li>
           <li>
-            <strong>Sputtering / channeling:</strong> redistribute and tamp more evenly, or check
-            your dose.
+            <strong>물줄기가 튀거나 채널링 발생:</strong> 디스트리뷰션과 탬핑을 고르게 맞추고
+            도징량을 점검해보세요.
           </li>
-          <li>Adjust to taste — if it tastes good, the numbers are just numbers.</li>
+          <li>입맛에 맞게 조절하세요 — 맛있게 추출되었다면 숫자는 참고치일 뿐입니다.</li>
         </ul>
       </div>
 
       <brew-link-card
         href="/more/espresso-recipes"
         icon="menu_book"
-        label="Shot style reference"
-        description="Ristretto, lungo, and more named styles &amp; profiles"
+        label="에스프레소 샷 스타일 참고"
+        description="리스트레토, 룽고 등 주요 샷 비율·프로필"
       ></brew-link-card>
     `;
   }

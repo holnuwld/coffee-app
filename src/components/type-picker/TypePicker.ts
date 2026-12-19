@@ -3,6 +3,7 @@ import { property, state } from "lit/decorators.js";
 import "../button/brew-button";
 import "../chip/brew-chip";
 import "../text-field/brew-text-field";
+import { getBrewTypeKoreanLabel } from "../../shared/utilities/brew-type-label.utility";
 import { TypePickerStyles } from "./type-picker.styles";
 
 /**
@@ -74,14 +75,14 @@ export class TypePicker extends LitElement {
         ${this.types.map(
           (name) => html`
             <brew-chip
-              label="${name}"
+              label="${getBrewTypeKoreanLabel(name)}"
               ?selected="${name === this.selected}"
               data-tour="${name === "V60" ? "type-v60" : nothing}"
               @chip-click="${() => this._selectType(name)}"
             ></brew-chip>
           `,
         )}
-        <brew-chip label="+ Add brew type" @chip-click="${this._startAdding}"></brew-chip>
+        <brew-chip label="+ 추출 방식 추가" @chip-click="${this._startAdding}"></brew-chip>
       </div>
 
       ${
@@ -89,7 +90,7 @@ export class TypePicker extends LitElement {
           ? html`
               <div class="add-row">
                 <brew-text-field
-                  label="New brew type"
+                  label="새 추출 방식 이름"
                   .value="${this._draft}"
                   @value-change="${(e: CustomEvent<string>) => {
                     this._draft = e.detail;
@@ -97,13 +98,13 @@ export class TypePicker extends LitElement {
                 ></brew-text-field>
                 <div class="add-actions">
                   <brew-button variant="text" @button-click="${this._cancelAdding}"
-                    >Cancel</brew-button
+                    >취소</brew-button
                   >
                   <brew-button
                     variant="filled"
                     ?disabled="${!this._draft.trim()}"
                     @button-click="${this._confirmAdding}"
-                    >Add</brew-button
+                    >추가</brew-button
                   >
                 </div>
               </div>

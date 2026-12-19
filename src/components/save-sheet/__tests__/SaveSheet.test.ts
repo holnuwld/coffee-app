@@ -41,12 +41,12 @@ describe("brew-save-sheet", () => {
     openSaveDialog();
     await element.updateComplete;
 
-    expect(element.shadowRoot?.querySelector(".title")?.textContent?.trim()).toBe("Name this brew");
+    expect(element.shadowRoot?.querySelector(".title")?.textContent?.trim()).toBe("추출 비율 저장");
     expect(element.shadowRoot?.querySelector("brew-text-field")).not.toBeNull();
     expect(element.shadowRoot?.querySelector("brew-type-picker")).not.toBeNull();
 
     const confirmButton = element.shadowRoot?.querySelectorAll(".actions brew-button")[1];
-    expect(confirmButton?.textContent?.trim()).toBe("Save");
+    expect(confirmButton?.textContent?.trim()).toBe("저장");
   });
 
   it("closes the sheet when Escape triggers the nested dialog's cancel event", async () => {
@@ -73,7 +73,7 @@ describe("brew-save-sheet", () => {
 
     const sheet = bottomSheet?.shadowRoot?.querySelector(".sheet");
     expect(sheet).not.toBeNull();
-    expect(sheet?.getAttribute("aria-label")).toBe("Name this brew");
+    expect(sheet?.getAttribute("aria-label")).toBe("추출 비율 저장");
   });
 
   it("renders share-mode copy when opened with intent 'share'", async () => {
@@ -81,10 +81,10 @@ describe("brew-save-sheet", () => {
     await element.updateComplete;
 
     expect(element.shadowRoot?.querySelector(".title")?.textContent?.trim()).toBe(
-      "Name this brew to share it",
+      "공유할 레시피 이름",
     );
     const confirmButton = element.shadowRoot?.querySelectorAll(".actions brew-button")[1];
-    expect(confirmButton?.textContent?.trim()).toBe("Save & Share");
+    expect(confirmButton?.textContent?.trim()).toBe("저장 후 공유");
   });
 
   it("renders guided-timer-mode copy when opened with intent 'guided-timer'", async () => {
@@ -92,10 +92,10 @@ describe("brew-save-sheet", () => {
     await element.updateComplete;
 
     expect(element.shadowRoot?.querySelector(".title")?.textContent?.trim()).toBe(
-      "Name this brew to start your guided brew",
+      "가이드 타이머용 레시피 이름",
     );
     const confirmButton = element.shadowRoot?.querySelectorAll(".actions brew-button")[1];
-    expect(confirmButton?.textContent?.trim()).toBe("Save & Start Timer");
+    expect(confirmButton?.textContent?.trim()).toBe("저장 후 타이머 시작");
   });
 
   it("disables the confirm button until a brew type is selected", async () => {

@@ -6,8 +6,8 @@ import { BottomNavStyles } from "./bottom-nav.styles";
 import {
   CALCULATE_ICON_SVG,
   HOME_ICON_SVG,
-  MORE_ICON_SVG,
   SAVED_ICON_SVG,
+  SETTINGS_ICON_SVG,
 } from "../../shared/icons/icons";
 
 export type BottomNavTab = "home" | "calculate" | "saved" | "more" | "";
@@ -28,7 +28,7 @@ const TABS: NavTabConfig[] = [
     label: "계산기",
   },
   { id: "saved", href: "/saved", icon: SAVED_ICON_SVG, label: "기록" },
-  { id: "more", href: "/more", icon: MORE_ICON_SVG, label: "etc" },
+  { id: "more", href: "/more", icon: SETTINGS_ICON_SVG, label: "Settings" },
 ];
 
 /**

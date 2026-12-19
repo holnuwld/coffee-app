@@ -64,8 +64,8 @@ describe("brew-install-prompt", () => {
 
     const sheet = element.shadowRoot?.querySelector("brew-bottom-sheet");
     expect(sheet?.hasAttribute("open")).toBe(true);
-    expect(sheet?.getAttribute("label")).toBe("Install BrewMe");
-    expect(element.shadowRoot?.querySelector(".app-name")?.textContent).toBe("BrewMe");
+    expect(sheet?.getAttribute("label")).toBe("Brewing Station 설치");
+    expect(element.shadowRoot?.querySelector(".app-name")?.textContent).toBe("Brewing Station");
   });
 
   it("dismisses (snoozes) the prompt when the close icon-button is clicked", async () => {

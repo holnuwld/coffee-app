@@ -72,7 +72,7 @@ describe("calculator-page", () => {
     });
 
     it("picking 'Quick calculator' collapses the chooser and renders the plain ratio form, with none of the new brew-steps UI", async () => {
-      clickButton(findButtonByText("Quick calculator"));
+      clickButton(findButtonByText("간편 비율 계산"));
       await element.updateComplete;
 
       expect(element.shadowRoot?.querySelector(".chooser-intro")).toBeNull();
@@ -80,7 +80,7 @@ describe("calculator-page", () => {
       expect(element.shadowRoot?.querySelector(".type-chip-row")).toBeNull();
       expect(element.shadowRoot?.querySelector("brew-steps-card")).toBeNull();
       expect(element.shadowRoot?.querySelector(".recipe-banner")).toBeNull();
-      expect(findButtonByText("Load an AeroPress recipe")).toBeUndefined();
+      expect(findButtonByText("에어로프레스 레시피 불러오기")).toBeUndefined();
     });
 
     it("picking a specific method collapses the chooser and shows a type chip with a Change action", async () => {
@@ -104,7 +104,7 @@ describe("calculator-page", () => {
       setRatio("15");
       await element.updateComplete;
 
-      clickButton(findButtonByText("Change"));
+      clickButton(findButtonByText("변경"));
       await element.updateComplete;
 
       expect(selectedBrewTypeSignal.value).toBeNull();
@@ -127,14 +127,14 @@ describe("calculator-page", () => {
       expect(element.shadowRoot?.querySelector("brew-steps-card")).toBeNull();
     });
 
-    it("only Aeropress gets the 'Load an AeroPress recipe' button", async () => {
+    it("only Aeropress gets the '에어로프레스 레시피 불러오기' button", async () => {
       selectBrewType("V60");
       await element.updateComplete;
-      expect(findButtonByText("Load an AeroPress recipe")).toBeUndefined();
+      expect(findButtonByText("에어로프레스 레시피 불러오기")).toBeUndefined();
 
       selectBrewType("Aeropress");
       await element.updateComplete;
-      expect(findButtonByText("Load an AeroPress recipe")).not.toBeUndefined();
+      expect(findButtonByText("에어로프레스 레시피 불러오기")).not.toBeUndefined();
     });
   });
 
@@ -280,18 +280,18 @@ describe("calculator-page", () => {
       );
       await element.updateComplete;
 
-      expect(findButtonByText("Save")?.hasAttribute("disabled")).toBe(true);
-      expect(findButtonByText("Share")?.hasAttribute("disabled")).toBe(true);
-      expect(findButtonByText("Start guided timer")?.hasAttribute("disabled")).toBe(true);
+      expect(findButtonByText("저장")?.hasAttribute("disabled")).toBe(true);
+      expect(findButtonByText("공유")?.hasAttribute("disabled")).toBe(true);
+      expect(findButtonByText("가이드 타이머 시작")?.hasAttribute("disabled")).toBe(true);
     });
 
     it("enables Save/Share/Start guided timer once the espresso store has both a dose-in and dose-out", async () => {
       selectBrewType("Espresso Shot");
       await element.updateComplete;
 
-      expect(findButtonByText("Save")?.hasAttribute("disabled")).toBe(false);
-      expect(findButtonByText("Share")?.hasAttribute("disabled")).toBe(false);
-      expect(findButtonByText("Start guided timer")?.hasAttribute("disabled")).toBe(false);
+      expect(findButtonByText("저장")?.hasAttribute("disabled")).toBe(false);
+      expect(findButtonByText("공유")?.hasAttribute("disabled")).toBe(false);
+      expect(findButtonByText("가이드 타이머 시작")?.hasAttribute("disabled")).toBe(false);
     });
 
     it("Reset restores the espresso store's 18/2/36 defaults and re-opens the brew-type chooser", async () => {
@@ -304,7 +304,7 @@ describe("calculator-page", () => {
       await element.updateComplete;
       expect(espressoDoseInSignal.value).toBe(22);
 
-      clickButton(findButtonByText("Reset"));
+      clickButton(findButtonByText("초기화"));
       await element.updateComplete;
 
       expect(espressoDoseInSignal.value).toBe(18);
@@ -349,11 +349,11 @@ describe("calculator-page", () => {
     it("only Espresso Shot gets the 'Load an espresso recipe' button label", async () => {
       selectBrewType("V60");
       await element.updateComplete;
-      expect(findButtonByText("Load an espresso recipe")).toBeUndefined();
+      expect(findButtonByText("에스프레소 레시피 불러오기")).toBeUndefined();
 
       selectBrewType("Espresso Shot");
       await element.updateComplete;
-      expect(findButtonByText("Load an espresso recipe")).not.toBeUndefined();
+      expect(findButtonByText("에스프레소 레시피 불러오기")).not.toBeUndefined();
     });
 
     describe("Pulled from / Modified from banner", () => {

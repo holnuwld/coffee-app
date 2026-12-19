@@ -90,6 +90,7 @@ import { responsiveScreenStyles } from "../../shared/styles/responsive.styles";
 import { getAvatarColors, getInitial } from "../../shared/utilities/avatar-palette.utility";
 import { getBrewDisplayName } from "../../shared/utilities/brew-display.utility";
 import { getBrewTypeIcon } from "../../shared/utilities/brew-icon.utility";
+import { getBrewTypeKoreanLabel } from "../../shared/utilities/brew-type-label.utility";
 import {
   type BrewStepsViewMode,
   type RecipeSheetViewMode,
@@ -214,20 +215,20 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
   private _renderChooser(): HTMLTemplateResult {
     return html`
       <div class="screen">
-        <brew-top-bar title="Calculator"></brew-top-bar>
+        <brew-top-bar title="계산기"></brew-top-bar>
         <div class="content">
-          <p class="chooser-intro">What are you brewing?</p>
+          <p class="chooser-intro">어떤 방식으로 추출하시나요?</p>
           <brew-button
             variant="filled"
             full-width
             large
             data-tour="quick-calculator-button"
             @button-click="${() => selectBrewType(QUICK_CALCULATOR)}"
-            ><brew-icon .svg="${CALCULATE_ICON_SVG}" size="18"></brew-icon> Quick
-            calculator</brew-button
+            ><brew-icon .svg="${CALCULATE_ICON_SVG}" size="18"></brew-icon> 간편 비율
+            계산</brew-button
           >
 
-          <div class="chooser-divider"><span>or pick a method</span></div>
+          <div class="chooser-divider"><span>또는 추출 방식 선택</span></div>
 
           <brew-type-picker
             .types="${allBrewTypesSignal.value}"
@@ -243,7 +244,6 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
 
   render(): HTMLTemplateResult {
     const selectedType = selectedBrewTypeSignal.value;
-    const regexVowels = /^[aeiou]/i;
     if (selectedType === null) return this._renderChooser();
 
     const isEspresso = selectedType === "Espresso Shot";
@@ -295,7 +295,7 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
 
     return html`
       <div class="screen">
-        <brew-top-bar title="Calculator"></brew-top-bar>
+        <brew-top-bar title="계산기"></brew-top-bar>
 
         <div class="content">
           ${
@@ -304,12 +304,12 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
                   <div class="primed-banner">
                     <brew-icon .svg="${REPLAY_ICON}" size="18"></brew-icon>
                     <span class="primed-banner-text"
-                      >Loaded from ${primedFromNameSignal.value}</span
+                      >${primedFromNameSignal.value}에서 불러옴</span
                     >
                     <brew-icon-button
                       .svgIcon="${CLOSE_ICON}"
                       size="18"
-                      aria-label="Dismiss"
+                      aria-label="닫기"
                       @icon-click="${dismissPrimedBanner}"
                     ></brew-icon-button>
                   </div>
@@ -321,9 +321,9 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
               ? nothing
               : html`
                   <div class="type-chip-row">
-                    <span class="type-chip">${selectedType}</span>
+                    <span class="type-chip">${getBrewTypeKoreanLabel(selectedType)}</span>
                     <brew-button variant="text" @button-click="${this._onChangeType}"
-                      >Change</brew-button
+                      >변경</brew-button
                     >
                   </div>
                 `
@@ -383,7 +383,7 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
                       @button-click="${() => {
                         this._stepsEditing = !this._stepsEditing;
                       }}"
-                      >${this._stepsEditing ? "Done" : "Edit"}</brew-button
+                      >${this._stepsEditing ? "완료" : "편집"}</brew-button
                     >
                   </brew-steps-card>
                 `
@@ -392,14 +392,14 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
 
           <div class="row actions">
             <brew-button variant="outlined" full-width @button-click="${this._onReset}"
-              ><brew-icon .svg=${REFRESH_ICON} size="18"></brew-icon> Reset</brew-button
+              ><brew-icon .svg=${REFRESH_ICON} size="18"></brew-icon> 초기화</brew-button
             >
             <brew-button
               variant="outlined"
               full-width
               ?disabled="${!isValid}"
               @button-click="${() => openSaveDialog({ intent: "share" })}"
-              ><brew-icon .svg=${SHARE_ICON} size="18"></brew-icon> Share</brew-button
+              ><brew-icon .svg=${SHARE_ICON} size="18"></brew-icon> 공유</brew-button
             >
           </div>
           <brew-button
@@ -407,8 +407,8 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
             full-width
             ?disabled="${!isValid}"
             @button-click="${() => openSaveDialog({ intent: "guided-timer" })}"
-            ><brew-icon .svg="${TIMER_ICON_SVG}" size="22"></brew-icon> Start guided
-            timer</brew-button
+            ><brew-icon .svg="${TIMER_ICON_SVG}" size="22"></brew-icon> 가이드 타이머
+            시작</brew-button
           >
           <brew-button
             variant="filled"
@@ -416,7 +416,7 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
             large
             ?disabled="${!isValid}"
             @button-click="${openSaveDialog}"
-            ><brew-icon .svg="${SAVED_ICON_SVG}" size="18"></brew-icon> Save</brew-button
+            ><brew-icon .svg="${SAVED_ICON_SVG}" size="18"></brew-icon> 저장</brew-button
           >
           ${
             this._shareStatusText
@@ -434,10 +434,10 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
                     }}"
                     ><brew-icon .svg="${MENU_BOOK_ICON_SVG}" size="18"></brew-icon> ${
                       selectedType === "Aeropress"
-                        ? "Load an AeroPress recipe"
+                        ? "에어로프레스 레시피 불러오기"
                         : selectedType === "Espresso Shot"
-                          ? "Load an espresso recipe"
-                          : `Load ${regexVowels.test(selectedType.toLowerCase()) ? "an" : "a"} ${selectedType} barista recipe`
+                          ? "에스프레소 레시피 불러오기"
+                          : `${getBrewTypeKoreanLabel(selectedType)} 레시피 불러오기`
                     }</brew-button
                   >
                 `
@@ -450,19 +450,18 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
                   <div class="ratio-tips">
                     <div class="ratio-tips-header">
                       <brew-icon .svg="${INFO_ICON_SVG}" size="20"></brew-icon>
-                      <span class="ratio-tips-title">Ratio tips</span>
+                      <span class="ratio-tips-title">추출 비율 팁</span>
                     </div>
-                    <p class="ratio-tips-body">Lower ratio = stronger, more intense brew.</p>
-                    <p class="ratio-tips-body">Higher ratio = weaker, lighter cup.</p>
+                    <p class="ratio-tips-body">비율이 낮을수록 진하고 묵직한 커피(농도↑)가 됩니다.</p>
+                    <p class="ratio-tips-body">비율이 높을수록 연하고 깔끔한 커피(농도↓)가 됩니다.</p>
                     <p class="ratio-tips-body">
-                      As always - Adjust to taste. If it tastes good, the math and numbers are just
-                      numbers.
+                      숫자는 기준일 뿐입니다. 입맛에 맛있게 느껴진다면 그게 정답입니다.
                     </p>
-                    <span class="ratio-tips-body">Brew Examples</span>
+                    <span class="ratio-tips-body">기본 추출 비율 예시</span>
                     <ul class="ratio-tips-body">
-                      <li>Pour-over/drip: 1:15–18</li>
-                      <li>Espresso: 1:2</li>
-                      <li>Cold brew: 1:3–5</li>
+                      <li>푸어오버 / 핸드드립: 1:15–18</li>
+                      <li>에스프레소: 1:2</li>
+                      <li>콜드브루(원액): 1:3–5</li>
                     </ul>
                   </div>
                 `
@@ -471,8 +470,8 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
             recentBrews.length > 0
               ? html`
                   <div class="section-header">
-                    <span class="section-title">Recent brews</span>
-                    <a class="see-all" href="${resolveAppHref("/saved")}">See all</a>
+                    <span class="section-title">최근 저장한 비율</span>
+                    <a class="see-all" href="${resolveAppHref("/saved")}">전체 보기</a>
                   </div>
 
                   <div class="recent-row">

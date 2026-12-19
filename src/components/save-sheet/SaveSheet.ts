@@ -85,16 +85,16 @@ export class SaveSheet extends SignalWatcher(LitElement) {
     const intent = saveIntentSignal.value;
     const title =
       intent === "guided-timer"
-        ? "Name this brew to start your guided brew"
+        ? "가이드 타이머용 레시피 이름"
         : intent === "share"
-          ? "Name this brew to share it"
-          : "Name this brew";
+          ? "공유할 레시피 이름"
+          : "추출 비율 저장";
     const confirmLabel =
       intent === "guided-timer"
-        ? "Save & Start Timer"
+        ? "저장 후 타이머 시작"
         : intent === "share"
-          ? "Save & Share"
-          : "Save";
+          ? "저장 후 공유"
+          : "저장";
 
     return html`
       <brew-bottom-sheet
@@ -104,12 +104,12 @@ export class SaveSheet extends SignalWatcher(LitElement) {
       >
         <div class="title">${title}</div>
         <brew-text-field
-          label="Brew name"
+          label="레시피 이름"
           .placeholder="${pendingBrewNameSignal.value}"
           .value="${pendingBrewNameSignal.value}"
           @value-change="${(e: CustomEvent<string>) => setPendingBrewName(e.detail)}"
         ></brew-text-field>
-        <div class="hint">Optional — falls back to the brew type below if left blank.</div>
+        <div class="hint">선택 입력 — 비워두면 아래 추출 방식 이름으로 저장됩니다.</div>
         <brew-type-picker
           .types="${allBrewTypesSignal.value}"
           selected="${pending ?? ""}"
@@ -119,7 +119,7 @@ export class SaveSheet extends SignalWatcher(LitElement) {
         ${
           pending && !BREW_ICON_MAP[normalizeBrewIconKey(pending)]
             ? html`
-                <div class="field-label">Icon (optional)</div>
+                <div class="field-label">아이콘 (선택)</div>
                 <brew-icon-picker
                   .options="${BREW_ICON_OPTIONS}"
                   selected="${pendingBrewIconSignal.value}"
@@ -128,9 +128,9 @@ export class SaveSheet extends SignalWatcher(LitElement) {
               `
             : null
         }
-        <div class="hint">Saved locally on this device — no account needed.</div>
+        <div class="hint">계정 없이 이 기기에 바로 저장됩니다.</div>
         <div class="actions">
-          <brew-button variant="text" @button-click="${cancelSaveDialog}">Cancel</brew-button>
+          <brew-button variant="text" @button-click="${cancelSaveDialog}">취소</brew-button>
           <brew-button variant="filled" ?disabled="${!pending}" @button-click="${this._onConfirm}"
             >${confirmLabel}</brew-button
           >

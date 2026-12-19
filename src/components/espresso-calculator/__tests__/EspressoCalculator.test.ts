@@ -33,11 +33,11 @@ describe("brew-espresso-calculator", () => {
 
     const fields = textFields();
     expect(fields).toHaveLength(3);
-    expect(fields[0].getAttribute("label")).toBe("Dose in (g)");
+    expect(fields[0].getAttribute("label")).toBe("도징량 · 원두 (g)");
     expect(fields[0].value).toBe("20");
-    expect(fields[1].getAttribute("label")).toBe("Coffee : Water ratio");
+    expect(fields[1].getAttribute("label")).toBe("추출 비율 (원두 : 추출량)");
     expect(fields[1].value).toBe("2.5");
-    expect(fields[2].getAttribute("label")).toBe("Dose out / shot yield (g)");
+    expect(fields[2].getAttribute("label")).toBe("추출량 · 수율 (g)");
     expect(fields[2].value).toBe("50");
   });
 
@@ -84,8 +84,8 @@ describe("brew-espresso-calculator", () => {
     expect(event.detail).toBe("44");
   });
 
-  it("renders a static 'Dial it in' troubleshooting card", () => {
-    expect(element.shadowRoot?.querySelector(".dial-in-title")?.textContent).toBe("Dial it in");
+  it("renders a static '다이얼링 가이드' troubleshooting card", () => {
+    expect(element.shadowRoot?.querySelector(".dial-in-title")?.textContent).toBe("다이얼링 가이드");
     expect(element.shadowRoot?.querySelectorAll(".dial-in-list li").length).toBeGreaterThan(0);
   });
 

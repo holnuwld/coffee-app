@@ -18,12 +18,12 @@ describe("brew-type-picker", () => {
   const chips = (): Element[] =>
     Array.from(element.shadowRoot?.querySelectorAll("brew-chip") ?? []);
 
-  it("renders one chip per type plus a trailing '+ Add brew type' chip", async () => {
+  it("renders one chip per type plus a trailing '+ 추출 방식 추가' chip", async () => {
     element.types = ["V60", "Chemex", "Aeropress"];
     await element.updateComplete;
 
     const labels = chips().map((chip) => chip.getAttribute("label"));
-    expect(labels).toEqual(["V60", "Chemex", "Aeropress", "+ Add brew type"]);
+    expect(labels).toEqual(["V60", "케멕스", "에어로프레스", "+ 추출 방식 추가"]);
   });
 
   it("marks the selected type's chip", async () => {
@@ -31,7 +31,7 @@ describe("brew-type-picker", () => {
     element.selected = "Chemex";
     await element.updateComplete;
 
-    const chemexChip = chips().find((chip) => chip.getAttribute("label") === "Chemex");
+    const chemexChip = chips().find((chip) => chip.getAttribute("label") === "케멕스");
     const v60Chip = chips().find((chip) => chip.getAttribute("label") === "V60");
     expect(chemexChip?.hasAttribute("selected")).toBe(true);
     expect(v60Chip?.hasAttribute("selected")).toBe(false);
@@ -60,9 +60,9 @@ describe("brew-type-picker", () => {
       await element.updateComplete;
 
       const v60Chip = chips().find((chip) => chip.getAttribute("label") === "V60");
-      const chemexChip = chips().find((chip) => chip.getAttribute("label") === "Chemex");
-      const aeropressChip = chips().find((chip) => chip.getAttribute("label") === "Aeropress");
-      const addChip = chips().find((chip) => chip.getAttribute("label") === "+ Add brew type");
+      const chemexChip = chips().find((chip) => chip.getAttribute("label") === "케멕스");
+      const aeropressChip = chips().find((chip) => chip.getAttribute("label") === "에어로프레스");
+      const addChip = chips().find((chip) => chip.getAttribute("label") === "+ 추출 방식 추가");
 
       expect(v60Chip?.getAttribute("data-tour")).toBe("type-v60");
       expect(chemexChip?.hasAttribute("data-tour")).toBe(false);

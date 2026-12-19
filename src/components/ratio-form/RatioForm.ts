@@ -55,7 +55,7 @@ export class RatioForm extends LitElement {
   render(): HTMLTemplateResult {
     return html`
       <brew-text-field
-        label="Coffee : Water ratio"
+        label="원두 : 물 비율"
         type="number"
         min="0"
         prefix-text="1:"
@@ -63,32 +63,32 @@ export class RatioForm extends LitElement {
         @value-change="${(e: CustomEvent<string>) => this._emit("ratio-change", e.detail)}"
       ></brew-text-field>
       <p class="hint">
-        Defaults to 1:16 for pour-over &amp; drip. Try 1:2 for espresso, 1:3–5 for cold brew.
+        푸어오버·드립 기본값은 1:16입니다. 에스프레소는 1:2, 콜드브루는 1:3–5를 참고하세요.
       </p>
 
       <div class="row">
         <brew-text-field
-          label="Water (g)"
+          label="물 양 (g)"
           type="number"
           min="0"
           .value="${this.water}"
           @value-change="${(e: CustomEvent<string>) => this._emit("water-change", e.detail)}"
         ></brew-text-field>
         <brew-text-field
-          label="Cup size (oz)"
+          label="컵 용량 (oz)"
           type="number"
           min="0"
           .value="${this.oz}"
           @value-change="${(e: CustomEvent<string>) => this._emit("oz-change", e.detail)}"
         ></brew-text-field>
       </div>
-      <p class="hint">These two fields update each other automatically.</p>
+      <p class="hint">물 양과 컵 용량은 서로 자동 연동됩니다.</p>
 
       ${
         this.coffee !== null
           ? html`
               <div class="result">
-                <div class="result-label">Coffee needed</div>
+                <div class="result-label">필요한 원두</div>
                 <div class="result-value">${this.coffee}g</div>
               </div>
             `
