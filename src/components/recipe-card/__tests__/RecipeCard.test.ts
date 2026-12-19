@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AEROPRESS_RECIPES } from "../../../shared/data/aeropress-recipes.data";
+﻿import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AEROPRESS_RECIPES } from "../../../shared/data/etc/aeropress-recipes.data";
 import type { IAeropressRecipe, IBrewStep } from "../../../shared/interfaces/brew.interface";
 import { getAeropressRecipeSteps } from "../../../shared/utilities/aeropress-recipe.utility";
 import "../brew-recipe-card";

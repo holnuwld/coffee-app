@@ -1,7 +1,7 @@
-import { type HTMLTemplateResult, html, LitElement } from "lit";
+﻿import { type HTMLTemplateResult, html, LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
 import "../../components/pourover-recipe-card/brew-pourover-recipe-card";
-import { CHEMEX_RECIPES, CHEMEX_RECIPES_SOURCE } from "../../shared/data/chemex-recipes.data";
+import { CHEMEX_RECIPES, CHEMEX_RECIPES_SOURCE } from "../../shared/data/etc/chemex-recipes.data";
 import type { IChemexRecipe } from "../../shared/interfaces/brew.interface";
 import { brewChemexRecipeNow } from "../../shared/stores/brew.store";
 import { responsiveScreenStyles } from "../../shared/styles/responsive.styles";

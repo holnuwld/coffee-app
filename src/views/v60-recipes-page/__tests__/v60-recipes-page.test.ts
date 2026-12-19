@@ -1,6 +1,6 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { V60_RECIPES } from "../../../shared/data/v60-recipes.data";
+import { V60_RECIPES } from "../../../shared/data/etc/v60-recipes.data";
 import type { IV60Recipe } from "../../../shared/interfaces/brew.interface";
 import { deleteAllSavedBrews, savedBrewsSignal } from "../../../shared/stores/brew.store";
 import {

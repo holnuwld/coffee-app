@@ -1,10 +1,10 @@
-import { type HTMLTemplateResult, html, LitElement } from "lit";
+﻿import { type HTMLTemplateResult, html, LitElement } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import "../../components/chip/brew-chip";
 import "../../components/pourover-recipe-card/brew-pourover-recipe-card";
 import "../../components/recipe-card/brew-recipe-card";
-import { AEROPRESS_OTHER_RECIPES } from "../../shared/data/aeropress-other-recipes.data";
-import { AEROPRESS_RECIPES, WAC_RECIPES_SOURCE } from "../../shared/data/aeropress-recipes.data";
+import { AEROPRESS_OTHER_RECIPES } from "../../shared/data/etc/aeropress-other-recipes.data";
+import { AEROPRESS_RECIPES, WAC_RECIPES_SOURCE } from "../../shared/data/etc/aeropress-recipes.data";
 import type {
   IAeropressExpertRecipe,
   IAeropressRecipe,

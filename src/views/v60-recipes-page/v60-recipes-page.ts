@@ -1,7 +1,7 @@
-import { type HTMLTemplateResult, html, LitElement } from "lit";
+﻿import { type HTMLTemplateResult, html, LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
 import "../../components/pourover-recipe-card/brew-pourover-recipe-card";
-import { V60_RECIPES, V60_RECIPES_SOURCE } from "../../shared/data/v60-recipes.data";
+import { V60_RECIPES, V60_RECIPES_SOURCE } from "../../shared/data/etc/v60-recipes.data";
 import type { IV60Recipe } from "../../shared/interfaces/brew.interface";
 import { brewV60RecipeNow } from "../../shared/stores/brew.store";
 import { responsiveScreenStyles } from "../../shared/styles/responsive.styles";

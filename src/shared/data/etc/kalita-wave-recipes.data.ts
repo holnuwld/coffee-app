@@ -1,4 +1,4 @@
-import type { IKalitaWaveRecipe } from "../interfaces/brew.interface";
+﻿import type { IKalitaWaveRecipe } from "../../interfaces/brew.interface";
 
 export const KALITA_WAVE_RECIPES: IKalitaWaveRecipe[] = [
   {

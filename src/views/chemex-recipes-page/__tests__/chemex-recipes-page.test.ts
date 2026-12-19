@@ -1,6 +1,6 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CHEMEX_RECIPES } from "../../../shared/data/chemex-recipes.data";
+import { CHEMEX_RECIPES } from "../../../shared/data/etc/chemex-recipes.data";
 import { deleteAllSavedBrews, savedBrewsSignal } from "../../../shared/stores/brew.store";
 import "../chemex-recipes-page";
 import type { ChemexRecipesPage } from "../chemex-recipes-page";

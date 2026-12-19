@@ -1,4 +1,4 @@
-import type { IEspressoShotStyle } from "../interfaces/brew.interface";
+﻿import type { IEspressoShotStyle } from "../../interfaces/brew.interface";
 
 /**
  * Standard named espresso pull styles - fixed dose/ratio/yield/shot-time

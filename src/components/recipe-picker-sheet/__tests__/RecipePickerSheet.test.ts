@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AEROPRESS_OTHER_RECIPES } from "../../../shared/data/aeropress-other-recipes.data";
-import { AEROPRESS_RECIPES } from "../../../shared/data/aeropress-recipes.data";
-import { ESPRESSO_PROFILES } from "../../../shared/data/espresso-profiles.data";
-import { ESPRESSO_SHOT_STYLES } from "../../../shared/data/espresso-shot-styles.data";
-import { ORIGAMI_RECIPES } from "../../../shared/data/origami-recipes.data";
-import { V60_RECIPES } from "../../../shared/data/v60-recipes.data";
+﻿import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AEROPRESS_OTHER_RECIPES } from "../../../shared/data/etc/aeropress-other-recipes.data";
+import { AEROPRESS_RECIPES } from "../../../shared/data/etc/aeropress-recipes.data";
+import { ESPRESSO_PROFILES } from "../../../shared/data/etc/espresso-profiles.data";
+import { ESPRESSO_SHOT_STYLES } from "../../../shared/data/etc/espresso-shot-styles.data";
+import { ORIGAMI_RECIPES } from "../../../shared/data/etc/origami-recipes.data";
+import { V60_RECIPES } from "../../../shared/data/etc/v60-recipes.data";
 import type {
   IAeropressExpertRecipe,
   IAeropressRecipe,

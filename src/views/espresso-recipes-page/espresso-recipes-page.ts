@@ -1,8 +1,8 @@
-import { type HTMLTemplateResult, html, LitElement } from "lit";
+﻿import { type HTMLTemplateResult, html, LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
 import "../../components/espresso-recipe-card/brew-espresso-recipe-card";
-import { ESPRESSO_PROFILES } from "../../shared/data/espresso-profiles.data";
-import { ESPRESSO_SHOT_STYLES } from "../../shared/data/espresso-shot-styles.data";
+import { ESPRESSO_PROFILES } from "../../shared/data/etc/espresso-profiles.data";
+import { ESPRESSO_SHOT_STYLES } from "../../shared/data/etc/espresso-shot-styles.data";
 import type { IEspressoProfile, IEspressoShotStyle } from "../../shared/interfaces/brew.interface";
 import { brewEspressoRecipeNow } from "../../shared/stores/brew.store";
 import { responsiveScreenStyles } from "../../shared/styles/responsive.styles";

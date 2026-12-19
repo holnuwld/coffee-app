@@ -1,4 +1,4 @@
-import type { ICleverDripperRecipe } from "../interfaces/brew.interface";
+﻿import type { ICleverDripperRecipe } from "../../interfaces/brew.interface";
 
 export const CLEVER_DRIPPER_RECIPES_SOURCE = {
   name: "Cup Timer Clever Dripper Recipes",

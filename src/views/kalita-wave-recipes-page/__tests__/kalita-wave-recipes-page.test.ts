@@ -1,6 +1,6 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { KALITA_WAVE_RECIPES } from "../../../shared/data/kalita-wave-recipes.data";
+import { KALITA_WAVE_RECIPES } from "../../../shared/data/etc/kalita-wave-recipes.data";
 import { deleteAllSavedBrews, savedBrewsSignal } from "../../../shared/stores/brew.store";
 import "../kalita-wave-recipes-page";
 import type { KalitaWaveRecipesPage } from "../kalita-wave-recipes-page";

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { ORIGAMI_RECIPES } from "../../data/origami-recipes.data";
-import { V60_RECIPES } from "../../data/v60-recipes.data";
+﻿import { describe, expect, it } from "vitest";
+import { ORIGAMI_RECIPES } from "../../data/etc/origami-recipes.data";
+import { V60_RECIPES } from "../../data/etc/v60-recipes.data";
 import {
   getPouroverRecipeLabel,
   getPouroverRecipeRatio,

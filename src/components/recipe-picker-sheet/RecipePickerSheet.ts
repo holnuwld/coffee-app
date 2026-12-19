@@ -1,15 +1,15 @@
-import { type HTMLTemplateResult, html, LitElement, nothing } from "lit";
+﻿import { type HTMLTemplateResult, html, LitElement, nothing } from "lit";
 import { property } from "lit/decorators.js";
-import { AEROPRESS_OTHER_RECIPES } from "../../shared/data/aeropress-other-recipes.data";
-import { AEROPRESS_RECIPES } from "../../shared/data/aeropress-recipes.data";
-import { CHEMEX_RECIPES } from "../../shared/data/chemex-recipes.data";
-import { CLEVER_DRIPPER_RECIPES } from "../../shared/data/clever-dripper-recipes.data";
-import { ESPRESSO_PROFILES } from "../../shared/data/espresso-profiles.data";
-import { ESPRESSO_SHOT_STYLES } from "../../shared/data/espresso-shot-styles.data";
-import { HARIO_SWITCH_RECIPES } from "../../shared/data/hario-switch-recipes.data";
-import { KALITA_WAVE_RECIPES } from "../../shared/data/kalita-wave-recipes.data";
-import { ORIGAMI_RECIPES } from "../../shared/data/origami-recipes.data";
-import { V60_RECIPES } from "../../shared/data/v60-recipes.data";
+import { AEROPRESS_OTHER_RECIPES } from "../../shared/data/etc/aeropress-other-recipes.data";
+import { AEROPRESS_RECIPES } from "../../shared/data/etc/aeropress-recipes.data";
+import { CHEMEX_RECIPES } from "../../shared/data/etc/chemex-recipes.data";
+import { CLEVER_DRIPPER_RECIPES } from "../../shared/data/etc/clever-dripper-recipes.data";
+import { ESPRESSO_PROFILES } from "../../shared/data/etc/espresso-profiles.data";
+import { ESPRESSO_SHOT_STYLES } from "../../shared/data/etc/espresso-shot-styles.data";
+import { HARIO_SWITCH_RECIPES } from "../../shared/data/etc/hario-switch-recipes.data";
+import { KALITA_WAVE_RECIPES } from "../../shared/data/etc/kalita-wave-recipes.data";
+import { ORIGAMI_RECIPES } from "../../shared/data/etc/origami-recipes.data";
+import { V60_RECIPES } from "../../shared/data/etc/v60-recipes.data";
 import type {
   IAeropressExpertRecipe,
   IAeropressRecipe,

@@ -1,6 +1,6 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AEROPRESS_RECIPES } from "../../../shared/data/aeropress-recipes.data";
+import { AEROPRESS_RECIPES } from "../../../shared/data/etc/aeropress-recipes.data";
 import { BREW_STEPS_PRESETS } from "../../../shared/data/brew-steps-presets.data";
 import type {
   IBrewStepsConfig,

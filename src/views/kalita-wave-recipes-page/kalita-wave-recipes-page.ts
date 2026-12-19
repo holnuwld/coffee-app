@@ -1,7 +1,7 @@
-import { type HTMLTemplateResult, html, LitElement } from "lit";
+﻿import { type HTMLTemplateResult, html, LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
 import "../../components/pourover-recipe-card/brew-pourover-recipe-card";
-import { KALITA_WAVE_RECIPES } from "../../shared/data/kalita-wave-recipes.data";
+import { KALITA_WAVE_RECIPES } from "../../shared/data/etc/kalita-wave-recipes.data";
 import type { IKalitaWaveRecipe } from "../../shared/interfaces/brew.interface";
 import { brewKalitaWaveRecipeNow } from "../../shared/stores/brew.store";
 import { responsiveScreenStyles } from "../../shared/styles/responsive.styles";

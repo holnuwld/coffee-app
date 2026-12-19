@@ -18,13 +18,14 @@ import { AppShellStyles } from "./app-shell.styles";
 import "./components/device-connect-sheet/brew-device-connect-sheet";
 import "./components/install-prompt/brew-install-prompt";
 import "./components/post-save-sheet/brew-post-save-sheet";
+import "./components/pour-finish-sheet/brew-pour-finish-sheet";
+import "./components/pour-setup-sheet/brew-pour-setup-sheet";
 import "./components/theme-toggle/brew-theme-toggle";
 import "./components/tour-overlay/brew-tour-overlay";
 import "./components/update-prompt/brew-update-prompt";
 import { withBase } from "./shared/configuration/base-path";
 import { routes } from "./shared/configuration/routes";
 import { initInstallPromptListener } from "./shared/stores/install-prompt.store";
-import { maybeAutoStartTour } from "./shared/stores/tour.store";
 import { importWithRetry } from "./shared/utilities/import-with-retry.utility";
 import { registerServiceWorker } from "./shared/utilities/register-service-worker.utility";
 
@@ -84,10 +85,6 @@ export class AppShell extends LitElement {
     })),
   );
 
-  firstUpdated(): void {
-    maybeAutoStartTour();
-  }
-
   render(): HTMLTemplateResult {
     return html`
       <brew-theme-toggle></brew-theme-toggle>
@@ -96,6 +93,8 @@ export class AppShell extends LitElement {
       <brew-update-prompt></brew-update-prompt>
       <brew-post-save-sheet></brew-post-save-sheet>
       <brew-device-connect-sheet></brew-device-connect-sheet>
+      <brew-pour-setup-sheet></brew-pour-setup-sheet>
+      <brew-pour-finish-sheet></brew-pour-finish-sheet>
       <brew-tour-overlay></brew-tour-overlay>
     `;
   }

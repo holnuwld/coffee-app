@@ -20,15 +20,15 @@ interface NavTabConfig {
 }
 
 const TABS: NavTabConfig[] = [
-  { id: "home", href: "/", icon: HOME_ICON_SVG, label: "Home" },
+  { id: "home", href: "/", icon: HOME_ICON_SVG, label: "브루잉" },
   {
     id: "calculate",
     href: "/calculate",
     icon: CALCULATE_ICON_SVG,
-    label: "Calculate",
+    label: "계산기",
   },
-  { id: "saved", href: "/saved", icon: SAVED_ICON_SVG, label: "Saved" },
-  { id: "more", href: "/more", icon: MORE_ICON_SVG, label: "More" },
+  { id: "saved", href: "/saved", icon: SAVED_ICON_SVG, label: "기록" },
+  { id: "more", href: "/more", icon: MORE_ICON_SVG, label: "etc" },
 ];
 
 /**

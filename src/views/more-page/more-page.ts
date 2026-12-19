@@ -100,71 +100,75 @@ export class MorePage extends SignalWatcher(LitElement) {
             )}
 
           <div class="divider"></div>
-          <div class="section-title">Recipes</div>
-          <brew-list-row
-            headline="Aeropress (WAC) Recipes"
-            supporting="World AeroPress Championship winners"
-            .leadingIcon="${MENU_BOOK_ICON_SVG}"
-            leading-bg="var(--brew-color-tertiary-container)"
-            leading-fg="var(--brew-color-on-tertiary-container)"
-            href="/more/aeropress-recipes"
-          ></brew-list-row>
-          <brew-list-row
-            headline="Chemex Recipes"
-            supporting="Expert &amp; roastery glass dripper recipes"
-            .leadingIcon="${MENU_BOOK_ICON_SVG}"
-            leading-bg="var(--brew-color-tertiary-container)"
-            leading-fg="var(--brew-color-on-tertiary-container)"
-            href="/more/chemex-recipes"
-          ></brew-list-row>
-          <brew-list-row
-            headline="Clever Dripper Recipes"
-            supporting="Immersion &amp; barista dripper recipes"
-            .leadingIcon="${MENU_BOOK_ICON_SVG}"
-            leading-bg="var(--brew-color-tertiary-container)"
-            leading-fg="var(--brew-color-on-tertiary-container)"
-            href="/more/clever-dripper-recipes"
-          ></brew-list-row>
-          <brew-list-row
-            headline="Espresso Recipes"
-            supporting="Standard shot styles &amp; named technique profiles"
-            .leadingIcon="${MENU_BOOK_ICON_SVG}"
-            leading-bg="var(--brew-color-tertiary-container)"
-            leading-fg="var(--brew-color-on-tertiary-container)"
-            href="/more/espresso-recipes"
-          ></brew-list-row>
-          <brew-list-row
-            headline="Hario Switch Recipes"
-            supporting="Hybrid immersion &amp; WBrC champion recipes"
-            .leadingIcon="${MENU_BOOK_ICON_SVG}"
-            leading-bg="var(--brew-color-tertiary-container)"
-            leading-fg="var(--brew-color-on-tertiary-container)"
-            href="/more/hario-switch-recipes"
-          ></brew-list-row>
-          <brew-list-row
-            headline="Kalita Wave Recipes"
-            supporting="Champion &amp; roastery dripper recipes"
-            .leadingIcon="${MENU_BOOK_ICON_SVG}"
-            leading-bg="var(--brew-color-tertiary-container)"
-            leading-fg="var(--brew-color-on-tertiary-container)"
-            href="/more/kalita-wave-recipes"
-          ></brew-list-row>
-          <brew-list-row
-            headline="Origami Recipes"
-            supporting="Champion &amp; barista dripper recipes"
-            .leadingIcon="${MENU_BOOK_ICON_SVG}"
-            leading-bg="var(--brew-color-tertiary-container)"
-            leading-fg="var(--brew-color-on-tertiary-container)"
-            href="/more/origami-recipes"
-          ></brew-list-row>
-          <brew-list-row
-            headline="V60 Recipes"
-            supporting="Expert pour-over recipes compared"
-            .leadingIcon="${MENU_BOOK_ICON_SVG}"
-            leading-bg="var(--brew-color-tertiary-container)"
-            leading-fg="var(--brew-color-on-tertiary-container)"
-            href="/more/v60-recipes"
-          ></brew-list-row>
+          <details class="etc-recipes">
+            <summary class="section-title" style="cursor: pointer; list-style: none;">
+              etc (기타 레시피) · 펼치기
+            </summary>
+            <brew-list-row
+              headline="Aeropress (WAC) Recipes"
+              supporting="World AeroPress Championship winners"
+              .leadingIcon="${MENU_BOOK_ICON_SVG}"
+              leading-bg="var(--brew-color-tertiary-container)"
+              leading-fg="var(--brew-color-on-tertiary-container)"
+              href="/more/aeropress-recipes"
+            ></brew-list-row>
+            <brew-list-row
+              headline="Chemex Recipes"
+              supporting="Expert &amp; roastery glass dripper recipes"
+              .leadingIcon="${MENU_BOOK_ICON_SVG}"
+              leading-bg="var(--brew-color-tertiary-container)"
+              leading-fg="var(--brew-color-on-tertiary-container)"
+              href="/more/chemex-recipes"
+            ></brew-list-row>
+            <brew-list-row
+              headline="Clever Dripper Recipes"
+              supporting="Immersion &amp; barista dripper recipes"
+              .leadingIcon="${MENU_BOOK_ICON_SVG}"
+              leading-bg="var(--brew-color-tertiary-container)"
+              leading-fg="var(--brew-color-on-tertiary-container)"
+              href="/more/clever-dripper-recipes"
+            ></brew-list-row>
+            <brew-list-row
+              headline="Espresso Recipes"
+              supporting="Standard shot styles &amp; named technique profiles"
+              .leadingIcon="${MENU_BOOK_ICON_SVG}"
+              leading-bg="var(--brew-color-tertiary-container)"
+              leading-fg="var(--brew-color-on-tertiary-container)"
+              href="/more/espresso-recipes"
+            ></brew-list-row>
+            <brew-list-row
+              headline="Hario Switch Recipes"
+              supporting="Hybrid immersion &amp; WBrC champion recipes"
+              .leadingIcon="${MENU_BOOK_ICON_SVG}"
+              leading-bg="var(--brew-color-tertiary-container)"
+              leading-fg="var(--brew-color-on-tertiary-container)"
+              href="/more/hario-switch-recipes"
+            ></brew-list-row>
+            <brew-list-row
+              headline="Kalita Wave Recipes"
+              supporting="Champion &amp; roastery dripper recipes"
+              .leadingIcon="${MENU_BOOK_ICON_SVG}"
+              leading-bg="var(--brew-color-tertiary-container)"
+              leading-fg="var(--brew-color-on-tertiary-container)"
+              href="/more/kalita-wave-recipes"
+            ></brew-list-row>
+            <brew-list-row
+              headline="Origami Recipes"
+              supporting="Champion &amp; barista dripper recipes"
+              .leadingIcon="${MENU_BOOK_ICON_SVG}"
+              leading-bg="var(--brew-color-tertiary-container)"
+              leading-fg="var(--brew-color-on-tertiary-container)"
+              href="/more/origami-recipes"
+            ></brew-list-row>
+            <brew-list-row
+              headline="V60 Recipes"
+              supporting="Expert pour-over recipes compared"
+              .leadingIcon="${MENU_BOOK_ICON_SVG}"
+              leading-bg="var(--brew-color-tertiary-container)"
+              leading-fg="var(--brew-color-on-tertiary-container)"
+              href="/more/v60-recipes"
+            ></brew-list-row>
+          </details>
 
           <div class="divider"></div>
           <div class="section-title">Miscellaneous</div>

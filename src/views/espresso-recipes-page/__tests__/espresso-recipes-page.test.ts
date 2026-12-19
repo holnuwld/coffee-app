@@ -1,7 +1,7 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ESPRESSO_PROFILES } from "../../../shared/data/espresso-profiles.data";
-import { ESPRESSO_SHOT_STYLES } from "../../../shared/data/espresso-shot-styles.data";
+import { ESPRESSO_PROFILES } from "../../../shared/data/etc/espresso-profiles.data";
+import { ESPRESSO_SHOT_STYLES } from "../../../shared/data/etc/espresso-shot-styles.data";
 import type {
   IEspressoProfile,
   IEspressoShotStyle,

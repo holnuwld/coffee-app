@@ -1,6 +1,6 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ORIGAMI_RECIPES } from "../../../shared/data/origami-recipes.data";
+import { ORIGAMI_RECIPES } from "../../../shared/data/etc/origami-recipes.data";
 import type { IOrigamiRecipe } from "../../../shared/interfaces/brew.interface";
 import { deleteAllSavedBrews, savedBrewsSignal } from "../../../shared/stores/brew.store";
 import {

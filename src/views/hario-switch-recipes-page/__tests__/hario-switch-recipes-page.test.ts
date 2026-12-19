@@ -1,6 +1,6 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { HARIO_SWITCH_RECIPES } from "../../../shared/data/hario-switch-recipes.data";
+import { HARIO_SWITCH_RECIPES } from "../../../shared/data/etc/hario-switch-recipes.data";
 import { deleteAllSavedBrews, savedBrewsSignal } from "../../../shared/stores/brew.store";
 import "../hario-switch-recipes-page";
 import type { HarioSwitchRecipesPage } from "../hario-switch-recipes-page";

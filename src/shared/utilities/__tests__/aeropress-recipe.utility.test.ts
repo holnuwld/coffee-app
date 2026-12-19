@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { AEROPRESS_RECIPES } from "../../data/aeropress-recipes.data";
+﻿import { describe, expect, it } from "vitest";
+import { AEROPRESS_RECIPES } from "../../data/etc/aeropress-recipes.data";
 import type { IAeropressRecipe } from "../../interfaces/brew.interface";
 import {
   getAeropressRecipeLabel,

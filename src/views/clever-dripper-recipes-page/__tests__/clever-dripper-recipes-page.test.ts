@@ -1,6 +1,6 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CLEVER_DRIPPER_RECIPES } from "../../../shared/data/clever-dripper-recipes.data";
+import { CLEVER_DRIPPER_RECIPES } from "../../../shared/data/etc/clever-dripper-recipes.data";
 import { deleteAllSavedBrews, savedBrewsSignal } from "../../../shared/stores/brew.store";
 import "../clever-dripper-recipes-page";
 import type { CleverDripperRecipesPage } from "../clever-dripper-recipes-page";

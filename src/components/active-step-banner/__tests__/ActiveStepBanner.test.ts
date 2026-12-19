@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+﻿import { afterEach, describe, expect, it } from "vitest";
 import type { IBrewStep } from "../../../shared/interfaces/brew.interface";
 import "../brew-active-step-banner";
 import type { ActiveStepBanner } from "../ActiveStepBanner";
@@ -174,7 +174,7 @@ describe("brew-active-step-banner", () => {
 
   describe("a fixed-duration timed step followed by a trailing note step", () => {
     // Mirrors the real WAC AeroPress "2023-1" recipe's shape
-    // (`src/shared/data/aeropress-recipes.data.ts`): several timed steps
+    // (`src/shared/data/etc/aeropress-recipes.data.ts`): several timed steps
     // ending in a fixed-duration "Flip & press" (30s), followed by a
     // "Bypass & serve" note with no time of its own. Total timed duration:
     // 30 + 15 + 10 + 40 + 30 = 125s.

@@ -1,7 +1,7 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AEROPRESS_OTHER_RECIPES } from "../../../shared/data/aeropress-other-recipes.data";
-import { AEROPRESS_RECIPES } from "../../../shared/data/aeropress-recipes.data";
+import { AEROPRESS_OTHER_RECIPES } from "../../../shared/data/etc/aeropress-other-recipes.data";
+import { AEROPRESS_RECIPES } from "../../../shared/data/etc/aeropress-recipes.data";
 import type {
   IAeropressExpertRecipe,
   IAeropressRecipe,

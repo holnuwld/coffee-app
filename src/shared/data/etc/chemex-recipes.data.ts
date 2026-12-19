@@ -1,4 +1,4 @@
-import type { IChemexRecipe } from "../interfaces/brew.interface";
+﻿import type { IChemexRecipe } from "../../interfaces/brew.interface";
 
 export const CHEMEX_RECIPES_SOURCE = {
   name: "Cup Timer Chemex Recipes",

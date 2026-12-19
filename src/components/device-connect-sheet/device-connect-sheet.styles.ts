@@ -69,8 +69,21 @@ export const DeviceConnectSheetStyles = css`
     flex-wrap: wrap;
   }
 
-  .debug-box {
+  .debug-details {
     margin-top: 10px;
+  }
+
+  .debug-summary {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--brew-color-on-surface-variant);
+    cursor: pointer;
+    padding: 4px 2px;
+    list-style: none;
+  }
+
+  .debug-box {
+    margin-top: 6px;
     padding: 10px 12px;
     border-radius: 8px;
     background: var(--brew-color-surface-container);

@@ -1,4 +1,4 @@
-import type { IHarioSwitchRecipe } from "../interfaces/brew.interface";
+﻿import type { IHarioSwitchRecipe } from "../../interfaces/brew.interface";
 
 export const HARIO_SWITCH_RECIPES_SOURCE = {
   name: "Cup Timer Hario Switch Recipes",

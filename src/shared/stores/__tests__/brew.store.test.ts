@@ -1,7 +1,7 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ESPRESSO_PROFILES } from "../../data/espresso-profiles.data";
-import { ESPRESSO_SHOT_STYLES } from "../../data/espresso-shot-styles.data";
+import { ESPRESSO_PROFILES } from "../../data/etc/espresso-profiles.data";
+import { ESPRESSO_SHOT_STYLES } from "../../data/etc/espresso-shot-styles.data";
 import type {
   IAeropressExpertRecipe,
   IAeropressRecipe,

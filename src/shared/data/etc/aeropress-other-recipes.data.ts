@@ -1,4 +1,4 @@
-import type { IAeropressExpertRecipe } from "../interfaces/brew.interface";
+﻿import type { IAeropressExpertRecipe } from "../../interfaces/brew.interface";
 
 /** Where this content came from - surfaced in the UI so credit links back to the source. */
 export const AEROPRESS_OTHER_RECIPES_SOURCE = {

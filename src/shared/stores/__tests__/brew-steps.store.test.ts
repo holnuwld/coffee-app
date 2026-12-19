@@ -1,9 +1,9 @@
-import "fake-indexeddb/auto";
+﻿import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { AEROPRESS_RECIPES } from "../../data/aeropress-recipes.data";
+import { AEROPRESS_RECIPES } from "../../data/etc/aeropress-recipes.data";
 import { BREW_STEPS_PRESETS } from "../../data/brew-steps-presets.data";
-import { ESPRESSO_PROFILES } from "../../data/espresso-profiles.data";
-import { ESPRESSO_SHOT_STYLES } from "../../data/espresso-shot-styles.data";
+import { ESPRESSO_PROFILES } from "../../data/etc/espresso-profiles.data";
+import { ESPRESSO_SHOT_STYLES } from "../../data/etc/espresso-shot-styles.data";
 import type { IAeropressRecipe } from "../../interfaces/brew.interface";
 import {
   ESPRESSO_STYLE_DEFAULT_GRIND,

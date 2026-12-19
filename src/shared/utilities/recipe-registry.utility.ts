@@ -1,17 +1,17 @@
-import { type HTMLTemplateResult, html } from "lit";
+﻿import { type HTMLTemplateResult, html } from "lit";
 import "../../components/espresso-recipe-card/brew-espresso-recipe-card";
 import "../../components/pourover-recipe-card/brew-pourover-recipe-card";
 import "../../components/recipe-card/brew-recipe-card";
-import { AEROPRESS_OTHER_RECIPES } from "../data/aeropress-other-recipes.data";
-import { AEROPRESS_RECIPES } from "../data/aeropress-recipes.data";
-import { CHEMEX_RECIPES } from "../data/chemex-recipes.data";
-import { CLEVER_DRIPPER_RECIPES } from "../data/clever-dripper-recipes.data";
-import { ESPRESSO_PROFILES } from "../data/espresso-profiles.data";
-import { ESPRESSO_SHOT_STYLES } from "../data/espresso-shot-styles.data";
-import { HARIO_SWITCH_RECIPES } from "../data/hario-switch-recipes.data";
-import { KALITA_WAVE_RECIPES } from "../data/kalita-wave-recipes.data";
-import { ORIGAMI_RECIPES } from "../data/origami-recipes.data";
-import { V60_RECIPES } from "../data/v60-recipes.data";
+import { AEROPRESS_OTHER_RECIPES } from "../data/etc/aeropress-other-recipes.data";
+import { AEROPRESS_RECIPES } from "../data/etc/aeropress-recipes.data";
+import { CHEMEX_RECIPES } from "../data/etc/chemex-recipes.data";
+import { CLEVER_DRIPPER_RECIPES } from "../data/etc/clever-dripper-recipes.data";
+import { ESPRESSO_PROFILES } from "../data/etc/espresso-profiles.data";
+import { ESPRESSO_SHOT_STYLES } from "../data/etc/espresso-shot-styles.data";
+import { HARIO_SWITCH_RECIPES } from "../data/etc/hario-switch-recipes.data";
+import { KALITA_WAVE_RECIPES } from "../data/etc/kalita-wave-recipes.data";
+import { ORIGAMI_RECIPES } from "../data/etc/origami-recipes.data";
+import { V60_RECIPES } from "../data/etc/v60-recipes.data";
 import type {
   IAeropressRecipe,
   IBrewStep,

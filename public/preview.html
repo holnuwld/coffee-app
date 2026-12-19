@@ -1163,6 +1163,47 @@
       letter-spacing: -0.02em;
     }
 
+    .time-edit-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .time-input-sm {
+      width: 46px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 4px;
+      text-align: center;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      background: var(--surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-nudge-row {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .time-nudge-btn {
+      appearance: none;
+      flex: 1;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 3px 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .grind-next-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1500,6 +1541,7 @@
         finishGrindNext: "keep",
         finishTags: [],
         finishNote: "",
+        finishElapsedSec: 0,
       };
 
       const getGrinder = (id) => GRINDERS.find((g) => g.id === id) || GRINDERS[0];
@@ -2544,6 +2586,7 @@
         state.finishGrindNext = "keep";
         state.finishTags = [];
         state.finishNote = "";
+        state.finishElapsedSec = Math.max(0, Math.round(state.elapsedSec));
         renderFinishSheet();
         document.getElementById("finishScrim").classList.add("open");
       };
@@ -2558,6 +2601,8 @@
         if (!r || !s) return;
         const grinder = getGrinder(s.grinderId);
         const grindDisplay = formatGrindDisplay(s.grinderId, s.grindIndex);
+        const fMins = Math.floor(state.finishElapsedSec / 60);
+        const fSecs = state.finishElapsedSec % 60;
         const sheet = document.getElementById("finishSheet");
         sheet.innerHTML = `
           <div class="sheet-handle"></div>
@@ -2570,8 +2615,16 @@
           </div>
           <div class="finish-summary-strip" translate="no">
             <div class="finish-stat">
-              <span class="finish-stat-label">추출 시간</span>
-              <span class="finish-stat-val">${fmtTime(state.elapsedSec)}</span>
+              <span class="finish-stat-label">추출 시간 (수정 가능)</span>
+              <div class="time-edit-row">
+                <input type="number" class="time-input-sm" id="inputFinishMin" min="0" max="59" value="${fMins}" />
+                <span style="font-weight:800;">:</span>
+                <input type="number" class="time-input-sm" id="inputFinishSec" min="0" max="59" value="${String(fSecs).padStart(2, "0")}" />
+              </div>
+              <div class="time-nudge-row">
+                <button type="button" class="time-nudge-btn" id="btnFinishMinus5">−5초</button>
+                <button type="button" class="time-nudge-btn" id="btnFinishPlus5">+5초</button>
+              </div>
             </div>
             <div class="finish-stat">
               <span class="finish-stat-label">추출 무게</span>
@@ -2612,6 +2665,24 @@
           </div>
         `;
         document.getElementById("btnCloseFinish")?.addEventListener("click", closeFinishSheet);
+        document.getElementById("inputFinishMin")?.addEventListener("input", (e) => {
+          const m = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+          state.finishElapsedSec = m * 60 + (state.finishElapsedSec % 60);
+        });
+        document.getElementById("inputFinishSec")?.addEventListener("input", (e) => {
+          const s = Math.max(0, Math.min(59, parseInt(e.target.value || "0", 10) || 0));
+          state.finishElapsedSec = Math.floor(state.finishElapsedSec / 60) * 60 + s;
+        });
+        document.getElementById("btnFinishMinus5")?.addEventListener("click", () => {
+          state.finishNote = document.getElementById("inputFinishNote").value;
+          state.finishElapsedSec = Math.max(0, state.finishElapsedSec - 5);
+          renderFinishSheet();
+        });
+        document.getElementById("btnFinishPlus5")?.addEventListener("click", () => {
+          state.finishNote = document.getElementById("inputFinishNote").value;
+          state.finishElapsedSec += 5;
+          renderFinishSheet();
+        });
         document.getElementById("btnDiscardBrew")?.addEventListener("click", () => {
           closeFinishSheet();
           resetBrewTimer();
@@ -2656,7 +2727,7 @@
             dripper: s.dripper,
             filter: s.filter,
             finalWeight: state.weightGrams,
-            elapsedSec: state.elapsedSec,
+            elapsedSec: state.finishElapsedSec,
             grindNext: state.finishGrindNext,
             tags: [...state.finishTags],
             rating: state.finishRating,

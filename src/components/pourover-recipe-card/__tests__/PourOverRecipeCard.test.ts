@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { V60_RECIPES } from "../../../shared/data/v60-recipes.data";
+﻿import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { V60_RECIPES } from "../../../shared/data/etc/v60-recipes.data";
 import type { IBrewStep, IV60Recipe } from "../../../shared/interfaces/brew.interface";
 import { getPouroverRecipeSteps } from "../../../shared/utilities/pourover-recipe.utility";
 import "../brew-pourover-recipe-card";

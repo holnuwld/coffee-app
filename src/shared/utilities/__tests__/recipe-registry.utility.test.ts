@@ -1,11 +1,11 @@
-import { render } from "lit";
+﻿import { render } from "lit";
 import { describe, expect, it } from "vitest";
 import "../../../components/espresso-recipe-card/brew-espresso-recipe-card";
-import { AEROPRESS_OTHER_RECIPES } from "../../data/aeropress-other-recipes.data";
-import { AEROPRESS_RECIPES } from "../../data/aeropress-recipes.data";
-import { ESPRESSO_PROFILES } from "../../data/espresso-profiles.data";
-import { ESPRESSO_SHOT_STYLES } from "../../data/espresso-shot-styles.data";
-import { V60_RECIPES } from "../../data/v60-recipes.data";
+import { AEROPRESS_OTHER_RECIPES } from "../../data/etc/aeropress-other-recipes.data";
+import { AEROPRESS_RECIPES } from "../../data/etc/aeropress-recipes.data";
+import { ESPRESSO_PROFILES } from "../../data/etc/espresso-profiles.data";
+import { ESPRESSO_SHOT_STYLES } from "../../data/etc/espresso-shot-styles.data";
+import { V60_RECIPES } from "../../data/etc/v60-recipes.data";
 import {
   getAeropressRecipeLabel,
   getAeropressRecipeRatio,

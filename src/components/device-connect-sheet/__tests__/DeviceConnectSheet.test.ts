@@ -77,6 +77,9 @@ describe("brew-device-connect-sheet", () => {
 
   it("renders the device connect rows and always renders the BLE debug box", () => {
     expect(element.shadowRoot?.querySelector("brew-device-connect-rows")).not.toBeNull();
+    const debugDetails = element.shadowRoot?.querySelector(".debug-details");
+    expect(debugDetails).not.toBeNull();
+    expect(debugDetails?.hasAttribute("open")).toBe(false);
     const debugBox = element.shadowRoot?.querySelector(".debug-box");
     expect(debugBox).not.toBeNull();
     expect(debugBox?.getAttribute("translate")).toBe("no");

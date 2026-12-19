@@ -1,7 +1,7 @@
-import { type HTMLTemplateResult, html, LitElement } from "lit";
+﻿import { type HTMLTemplateResult, html, LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
 import "../../components/pourover-recipe-card/brew-pourover-recipe-card";
-import { ORIGAMI_RECIPES, ORIGAMI_RECIPES_SOURCE } from "../../shared/data/origami-recipes.data";
+import { ORIGAMI_RECIPES, ORIGAMI_RECIPES_SOURCE } from "../../shared/data/etc/origami-recipes.data";
 import type { IOrigamiRecipe } from "../../shared/interfaces/brew.interface";
 import { brewOrigamiRecipeNow } from "../../shared/stores/brew.store";
 import { responsiveScreenStyles } from "../../shared/styles/responsive.styles";

@@ -28,6 +28,7 @@ import type { IPrimedRecipe } from "../../shared/interfaces/timer.interface";
 import { getBrewTypeFeatures } from "../../shared/stores/brew-type-features.store";
 import { savedBrewsSignal } from "../../shared/stores/brew.store";
 import {
+  anyScaleConnectedSignal,
   connectFelicitaScale,
   connectMonitor,
   connectScale,
@@ -36,12 +37,26 @@ import {
   disconnectMonitor,
   disconnectScale,
   dismissDevicesBanner,
+  felicitaConnectedSignal,
   felicitaConnectionStateSignal,
   monitorConnectionStateSignal,
   neverShowDevicesBannerAgain,
   scaleConnectionStateSignal,
   tareActiveScale,
 } from "../../shared/stores/device-connection.store";
+import type { IMyBrewRecipe } from "../../shared/data/my-recipes.data";
+import {
+  activePourRecipeSignal,
+  activePourSetupSignal,
+  exitPourSession,
+  openFinishSheet,
+  openSetupSheetForRecipe,
+  pourElapsedSecondsSignal,
+  pourPhaseSignal,
+  pourSamplesSignal,
+  resetPourSession,
+  tareAndArmPour,
+} from "../../shared/stores/pour-studio.store";
 import {
   type GuidedTimerMode,
   clearPrimedRecipe,
@@ -376,7 +391,264 @@ export class TimerPage extends SignalWatcher(LitElement) {
     `;
   }
 
+  private _formatMmSs(seconds: number): string {
+    const safe = Math.max(0, Math.floor(seconds));
+    return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+  }
+
+  private _renderPourChart(recipe: IMyBrewRecipe): HTMLTemplateResult {
+    const samples = pourSamplesSignal.value;
+    const width = 360;
+    const height = 112;
+    const maxW = Math.max(recipe.water, ...samples.map((s) => s.w), 50) * 1.1;
+    const maxT = Math.max(recipe.totalTime, ...samples.map((s) => s.t), 30);
+
+    if (samples.length < 2) {
+      return html`
+        <svg class="pour-chart-svg" viewBox="0 0 ${width} ${height}">
+          <line
+            x1="0"
+            y1="${height - 8}"
+            x2="${width}"
+            y2="${height - 8}"
+            stroke="#EAECF0"
+            stroke-width="1"
+          ></line>
+          <text
+            x="${width / 2}"
+            y="${height / 2}"
+            text-anchor="middle"
+            fill="#9CA3AF"
+            font-size="12"
+          >
+            영점 후 물을 부으면 실시간 그래프가 표시됩니다
+          </text>
+        </svg>
+      `;
+    }
+
+    const weightPoints = samples
+      .map((s) => {
+        const x = (s.t / maxT) * width;
+        const y = height - 8 - (Math.max(0, s.w) / maxW) * (height - 18);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+    const flowPoints = samples
+      .map((s) => {
+        const x = (s.t / maxT) * width;
+        const y = height - 8 - (Math.min(15, Math.max(0, s.f)) / 15) * (height - 18);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+
+    return html`
+      <svg class="pour-chart-svg" viewBox="0 0 ${width} ${height}">
+        <line
+          x1="0"
+          y1="${height - 8}"
+          x2="${width}"
+          y2="${height - 8}"
+          stroke="#EAECF0"
+          stroke-width="1"
+        ></line>
+        <polyline
+          fill="none"
+          stroke="#10B981"
+          stroke-width="2"
+          stroke-opacity="0.7"
+          points="${flowPoints}"
+        ></polyline>
+        <polyline
+          fill="none"
+          stroke="#111827"
+          stroke-width="2.5"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          points="${weightPoints}"
+        ></polyline>
+      </svg>
+    `;
+  }
+
+  private _renderPourStudioHud(recipe: IMyBrewRecipe): HTMLTemplateResult {
+    const setup = activePourSetupSignal.value;
+    const phase = pourPhaseSignal.value;
+    const elapsedSec = pourElapsedSecondsSignal.value;
+    const latest = latestScaleReadingSignal.value;
+    const weight = latest?.weightGrams ?? 0;
+    const flow = Math.max(0, latest?.flowRateGramsPerSecond ?? 0);
+    const connected = anyScaleConnectedSignal.value;
+    const scaleName = felicitaConnectedSignal.value ? "Felicita" : "Scale";
+
+    let activeIdx = 0;
+    for (let i = 0; i < recipe.steps.length; i++) {
+      if (elapsedSec >= recipe.steps[i].time) activeIdx = i;
+    }
+    const step = recipe.steps[activeIdx];
+    const next = activeIdx + 1 < recipe.steps.length ? recipe.steps[activeIdx + 1] : null;
+    const remaining =
+      step.duration > 0 ? Math.max(0, step.time + step.duration - elapsedSec) : null;
+    const isUpcomingAlert =
+      phase === "running" && next !== null && remaining !== null && remaining >= 1 && remaining <= 5;
+
+    let stepCardClass = "step-card";
+    let stepBadge = "대기";
+    let stepMain = `${step.label}${step.delta > 0 ? ` · +${step.delta}g → ${step.target}g` : ""}`;
+    let stepSub = "원두 투입 후 [영점(Tare)] → 물을 부으면 자동 시작";
+
+    if (phase === "armed") {
+      stepCardClass = "step-card armed";
+      stepBadge = "자동 시작 대기";
+      stepMain = `첫 단계: ${step.label}${step.delta > 0 ? ` (+${step.delta}g)` : ""}`;
+      stepSub = "물을 부으면 타이머가 자동으로 시작됩니다";
+    } else if (isUpcomingAlert && next) {
+      const nextDelta = next.delta > 0 ? ` (+${next.delta}g → ${next.target}g)` : "";
+      stepCardClass = "step-card upcoming-alert";
+      stepBadge = `${remaining}초 후`;
+      stepMain = `다음: ${next.label}${nextDelta}`;
+      stepSub = next.note;
+    } else if (phase === "running" || phase === "stopped") {
+      stepCardClass = "step-card running";
+      stepBadge = remaining !== null ? `남은 ${this._formatMmSs(remaining)}` : "완료 단계";
+      stepMain = `${step.label}${step.delta > 0 ? ` · +${step.delta}g → ${step.target}g` : ""}`;
+      stepSub = step.note;
+    }
+
+    const pct = Math.min(100, Math.max(0, (weight / step.target) * 100));
+    const reached = weight >= step.target - 0.5;
+    const canFinish = phase === "running" || elapsedSec > 0 || weight >= 1.5;
+
+    return html`
+      <div class="pour-screen">
+        <header class="pour-topbar">
+          <div class="pour-header-row">
+            <button
+              type="button"
+              class="pour-icon-btn"
+              aria-label="뒤로"
+              @click="${exitPourSession}"
+            >
+              ←
+            </button>
+            <span class="pour-header-title">${recipe.title}</span>
+            <button
+              type="button"
+              class="pour-ble-pill ${connected ? "connected" : ""}"
+              translate="no"
+              @click="${() => (connected ? disconnectFelicitaScale() : connectFelicitaScale())}"
+            >
+              <span class="pour-dot"></span>
+              <span>${connected ? scaleName : "연결"}</span>
+            </button>
+            <button
+              type="button"
+              class="pour-setup-btn"
+              @click="${() => openSetupSheetForRecipe(recipe)}"
+            >
+              세팅
+            </button>
+          </div>
+          <div class="pour-dose-temp" translate="no">
+            <div class="pour-emphasis">
+              <span class="pour-emphasis-label">원두</span>
+              <span class="pour-emphasis-val">${recipe.dose}g</span>
+            </div>
+            <div class="pour-emphasis">
+              <span class="pour-emphasis-label">물온도</span>
+              <span class="pour-emphasis-val">${setup?.waterTemp ?? recipe.defaultTemp}°C</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="pour-content">
+          <div class="${stepCardClass}" translate="no">
+            <div class="step-card-top">
+              <span class="step-main">${stepMain}</span>
+              <span class="step-badge">${stepBadge}</span>
+            </div>
+            <span class="step-sub">${stepSub}</span>
+          </div>
+
+          <div class="unified-hud" translate="no">
+            <div class="hud-metrics-top">
+              <div class="hud-weight-wrap">
+                <span class="hud-weight">${weight.toFixed(1)}</span>
+                <span class="hud-target">/ ${step.target} g</span>
+              </div>
+              <div class="hud-side">
+                <div class="hud-side-row">
+                  <span class="hud-side-label">시간</span>
+                  <span class="hud-side-val">${this._formatMmSs(elapsedSec)}</span>
+                </div>
+                <div class="hud-side-row">
+                  <span class="hud-side-label">유량</span>
+                  <span class="hud-side-val flow">${flow.toFixed(1)} g/s</span>
+                </div>
+              </div>
+            </div>
+            <div class="pour-progress-track">
+              <div
+                class="pour-progress-fill ${reached ? "done" : ""}"
+                style="width: ${pct.toFixed(1)}%"
+              ></div>
+            </div>
+            <div class="pour-chart-wrap">
+              <div class="pour-chart-legend">
+                <span><i class="pour-legend-line" style="background: #111827"></i>무게</span>
+                <span><i class="pour-legend-line" style="background: #10B981"></i>유량</span>
+              </div>
+              ${this._renderPourChart(recipe)}
+            </div>
+          </div>
+
+          <div class="pour-controls">
+            <button type="button" class="pour-ctrl-btn" @click="${tareAndArmPour}">
+              ${phase === "armed" ? "영점 완료" : "영점 (Tare)"}
+            </button>
+            <button
+              type="button"
+              class="pour-ctrl-btn ${phase === "running" ? "emerald" : "primary"}"
+              ?disabled="${!canFinish}"
+              @click="${openFinishSheet}"
+            >
+              종료 · 저장
+            </button>
+            <button type="button" class="pour-ctrl-btn ghost" @click="${resetPourSession}">
+              리셋
+            </button>
+          </div>
+
+          <div class="pour-timeline-card">
+            <div class="pour-timeline-head">
+              <span>단계 타임라인</span>
+              <span class="pour-timeline-sub">
+                총 ${recipe.water}g · ${this._formatMmSs(recipe.totalTime)}
+              </span>
+            </div>
+            ${recipe.steps.map((s, idx) => {
+              const cls = idx < activeIdx ? "done" : idx === activeIdx ? "active" : "";
+              const mark = idx < activeIdx ? "✓ " : idx === activeIdx ? "▶ " : "";
+              return html`
+                <div class="pour-timeline-row ${cls}">
+                  <span class="pour-timeline-time">${this._formatMmSs(s.time)}</span>
+                  <span>${mark}${s.label}</span>
+                  <span class="pour-timeline-weight">${s.target}g</span>
+                </div>
+              `;
+            })}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   render(): HTMLTemplateResult {
+    const activePourRecipe = activePourRecipeSignal.value;
+    if (activePourRecipe) {
+      return this._renderPourStudioHud(activePourRecipe);
+    }
+
     const running = timerRunningSignal.value;
     const recipe = primedRecipeSignal.value;
     const mode: GuidedTimerMode = guidedModeSignal.value;

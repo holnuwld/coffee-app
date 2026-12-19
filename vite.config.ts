@@ -62,12 +62,12 @@ export default defineConfig({
       },
       manifest: {
         id: base,
-        name: "BrewMe",
-        short_name: "BrewMe",
+        name: "Pour Studio",
+        short_name: "Pour Studio",
         description:
           "A coffee water:coffee ratio calculator, pour-over timer, and brew method guide.",
-        theme_color: "#8b5000",
-        background_color: "#efeae3",
+        theme_color: "#ffffff",
+        background_color: "#f7f8fa",
         display: "standalone",
         orientation: "portrait",
         start_url: base,

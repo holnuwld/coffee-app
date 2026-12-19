@@ -1,33 +1,33 @@
 :root {
-  --brew-color-primary: #8b5000;
+  --brew-color-primary: #111827;
   --brew-color-on-primary: #ffffff;
-  --brew-color-primary-container: #ffddb3;
-  --brew-color-on-primary-container: #2b1700;
-  --brew-color-secondary: #6f5b40;
+  --brew-color-primary-container: #f2f4f7;
+  --brew-color-on-primary-container: #111827;
+  --brew-color-secondary: #4b5563;
   --brew-color-on-secondary: #ffffff;
-  --brew-color-secondary-container: #fbdebc;
-  --brew-color-on-secondary-container: #271904;
-  --brew-color-tertiary: #51643f;
+  --brew-color-secondary-container: #f3f4f6;
+  --brew-color-on-secondary-container: #111827;
+  --brew-color-tertiary: #059669;
   --brew-color-on-tertiary: #ffffff;
-  --brew-color-tertiary-container: #d2e8bc;
-  --brew-color-on-tertiary-container: #101f0c;
-  --brew-color-surface: #fff8f3;
-  --brew-color-on-surface: #201b13;
-  --brew-color-on-surface-variant: #504438;
+  --brew-color-tertiary-container: #ecfdf5;
+  --brew-color-on-tertiary-container: #065f46;
+  --brew-color-surface: #ffffff;
+  --brew-color-on-surface: #111827;
+  --brew-color-on-surface-variant: #6b7280;
   --brew-color-surface-container-lowest: #ffffff;
-  --brew-color-surface-container-low: #faf1e8;
-  --brew-color-surface-container: #f5ebe0;
-  --brew-color-surface-container-high: #efe5d9;
-  --brew-color-surface-container-highest: #e9e0d4;
-  --brew-color-outline: #82756a;
-  --brew-color-outline-variant: #d3c4b4;
-  --brew-color-error: #ba1a1a;
+  --brew-color-surface-container-low: #f9fafb;
+  --brew-color-surface-container: #f2f4f7;
+  --brew-color-surface-container-high: #eaecf0;
+  --brew-color-surface-container-highest: #e4e7ec;
+  --brew-color-outline: #98a2b3;
+  --brew-color-outline-variant: #eaecf0;
+  --brew-color-error: #dc2626;
   --brew-color-on-error: #ffffff;
-  --brew-color-error-container: #ffdad6;
-  --brew-color-on-error-container: #410002;
-  --brew-color-inverse-surface: #362f27;
-  --brew-color-inverse-on-surface: #fbeee3;
-  --brew-page-background: #efeae3;
+  --brew-color-error-container: #fef2f2;
+  --brew-color-on-error-container: #991b1b;
+  --brew-color-inverse-surface: #111827;
+  --brew-color-inverse-on-surface: #f9fafb;
+  --brew-page-background: #f7f8fa;
   --color-scheme: light;
 
   color-scheme: var(--color-scheme);
@@ -99,7 +99,7 @@ html[data-standalone="true"] body {
 }
 
 body {
-  font-family: Roboto, system-ui, sans-serif;
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", Roboto, system-ui, sans-serif;
   background: var(--brew-page-background);
   color: var(--brew-color-on-surface);
 }

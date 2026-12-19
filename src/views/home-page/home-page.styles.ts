@@ -10,6 +10,7 @@ export const HomePageStyles = css`
     height: 100%;
     display: flex;
     flex-direction: column;
+    background: var(--brew-page-background);
   }
 
   .scroll {
@@ -18,163 +19,262 @@ export const HomePageStyles = css`
     overflow: auto;
     display: flex;
     flex-direction: column;
+    padding-bottom: 24px;
   }
 
-  .greeting {
-    padding: 28px 20px 4px;
+  .header {
+    padding: 18px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .eyebrow {
-    font-size: 14px;
-    color: var(--brew-color-on-surface-variant);
-  }
-
-  .headline-row {
+  .title-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 2px;
+    justify-content: space-between;
+    gap: 10px;
   }
 
-  .headline {
-    font-size: 32px;
-    font-weight: 500;
+  .brand-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
     color: var(--brew-color-on-surface);
   }
 
-  /* Sits inline after the headline text (not pinned to the screen's top-right corner) so it never collides with the globally floating theme toggle button. */
-  .edit-home-screen-button {
-    margin-top: 6px;
-  }
-
-  .brew-again-card {
-    margin: 12px 20px 0;
-    background: var(--brew-color-primary-container);
-    border-radius: 20px;
-    padding: 16px;
+  .header-actions {
     display: flex;
     align-items: center;
-    gap: 14px;
-    text-decoration: none;
-    cursor: pointer;
+    gap: 6px;
   }
 
-  .brew-again-text {
+  .scale-bar {
+    background: var(--brew-color-surface);
+    border: 1px solid var(--brew-color-outline-variant);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .scale-bar.connected {
+    background: var(--brew-color-tertiary-container);
+    border-color: #a7f3d0;
+  }
+
+  .scale-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
     flex: 1;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--brew-color-outline);
+    flex-shrink: 0;
+  }
+
+  .scale-bar.connected .status-dot {
+    background: var(--brew-color-tertiary);
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
+  }
+
+  .scale-meta {
     min-width: 0;
     display: flex;
     flex-direction: column;
   }
 
-  .brew-again-eyebrow {
-    font-size: 11px;
+  .scale-name {
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--brew-color-on-primary-container);
-    opacity: 0.75;
-  }
-
-  .brew-again-name {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--brew-color-on-primary-container);
+    color: var(--brew-color-on-surface);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .brew-again-meta {
+  .scale-readout {
     font-size: 12px;
-    color: var(--brew-color-on-primary-container);
-    opacity: 0.75;
-  }
-
-  .actions {
-    display: flex;
-    gap: 12px;
-    padding: 20px 20px 8px;
-  }
-
-  .scale-live-bar {
-    margin: 12px 20px 0;
-    padding: 10px 14px;
-    border-radius: 16px;
-    background: var(--brew-color-tertiary-container);
-    color: var(--brew-color-on-tertiary-container);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  .scale-live-metrics {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
+    color: var(--brew-color-on-surface-variant);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
-  .scale-live-weight {
-    font-size: 20px;
+  .scale-bar.connected .scale-readout {
+    color: var(--brew-color-on-tertiary-container);
     font-weight: 700;
   }
 
-  .scale-live-flow {
-    font-size: 13px;
-    font-weight: 500;
-    opacity: 0.85;
+  .scale-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
   }
 
-  .scale-live-actions {
-    display: flex;
-    gap: 8px;
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
   }
 
-  .secondary-actions {
+  .btn-primary {
+    background: var(--brew-color-primary);
+    color: var(--brew-color-on-primary);
+  }
+
+  .btn-secondary {
+    background: var(--brew-color-surface);
+    color: var(--brew-color-on-surface);
+    border-color: var(--brew-color-outline-variant);
+  }
+
+  .btn-ghost {
+    background: var(--brew-color-surface-container);
+    color: var(--brew-color-on-surface);
+  }
+
+  .content {
+    padding: 4px 16px 16px;
     display: flex;
+    flex-direction: column;
     gap: 12px;
-    padding: 0 20px 8px;
   }
 
-  .stats {
-    display: flex;
-    gap: 12px;
-    padding: 8px 20px 16px;
-  }
-
-  .section-header {
-    padding: 12px 20px 8px;
+  .section-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
   }
 
   .section-title {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 15px;
+    font-weight: 700;
     color: var(--brew-color-on-surface);
   }
 
-  .see-all {
-    font-size: 14px;
-    text-decoration: none;
-    color: var(--brew-color-primary);
+  .section-sub {
+    font-size: 12px;
+    color: var(--brew-color-on-surface-variant);
   }
 
-  .recent-empty {
-    margin: 0 20px 28px;
+  .chip-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
-  .recent-row {
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip {
+    appearance: none;
+    border: 1px solid var(--brew-color-outline-variant);
+    background: var(--brew-color-surface);
+    color: var(--brew-color-on-surface-variant);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .chip.active {
+    background: var(--brew-color-primary);
+    border-color: var(--brew-color-primary);
+    color: var(--brew-color-on-primary);
+  }
+
+  .recipe-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .recipe-card {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    background: var(--brew-color-surface);
+    border: 1px solid var(--brew-color-outline-variant);
+    border-radius: 18px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .recipe-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .recipe-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--brew-color-on-surface);
+    letter-spacing: -0.02em;
+  }
+
+  .dripper-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--brew-color-on-surface-variant);
+    background: var(--brew-color-surface-container);
+    padding: 3px 9px;
+    border-radius: 7px;
+    flex-shrink: 0;
+  }
+
+  .recipe-key-metrics {
     display: grid;
-    gap: 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    padding: 0 20px 28px;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
   }
 
-  .support {
-    padding: 0 20px 24px;
+  .key-metric {
+    background: var(--brew-page-background);
+    border: 1px solid var(--brew-color-outline-variant);
+    border-radius: 12px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .key-metric-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--brew-color-on-surface-variant);
+  }
+
+  .key-metric-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--brew-color-on-surface);
+    letter-spacing: -0.02em;
   }
 `;

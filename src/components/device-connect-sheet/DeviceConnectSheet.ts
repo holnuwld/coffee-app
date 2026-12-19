@@ -117,40 +117,43 @@ export class DeviceConnectSheet extends SignalWatcher(LitElement) {
               `
             : nothing
         }
-        <div class="debug-box" translate="no">
-          <div class="debug-header">
-            BLE Debug (${BLE_DEBUG_BUILD}) · state: ${felicitaConnectionStateSignal.value}
+        <details class="debug-details">
+          <summary class="debug-summary">BLE 디버그 보기 (${BLE_DEBUG_BUILD})</summary>
+          <div class="debug-box" translate="no">
+            <div class="debug-header">
+              BLE Debug (${BLE_DEBUG_BUILD}) · state: ${felicitaConnectionStateSignal.value}
+            </div>
+            <div>Device: ${debug.deviceName || "(none)"} · Stage: ${debug.stage}</div>
+            <div>Rx: ${debug.packetCount} (ok: ${debug.decodedCount})</div>
+            ${
+              debug.services.length > 0
+                ? html`<div>Services: ${debug.services.join(", ")}</div>`
+                : nothing
+            }
+            ${
+              debug.lastHex
+                ? html`
+                    <div>Raw (${debug.byteLength}B): ${debug.lastHex}</div>
+                    <div>ASCII: ${debug.lastAscii}</div>
+                  `
+                : nothing
+            }
+            ${debug.lastError ? html`<div class="debug-error">Error: ${debug.lastError}</div>` : nothing}
+            ${
+              debug.logs.length > 0
+                ? html`<div class="debug-logs">${debug.logs.join(" | ")}</div>`
+                : nothing
+            }
+            <div class="debug-actions">
+              <brew-button variant="text" @button-click="${connectFelicitaAllDevices}">
+                Scan All BLE
+              </brew-button>
+              <brew-button variant="text" @button-click="${this._copyDebugLog}">
+                ${this._copied ? "Copied!" : "Copy Log"}
+              </brew-button>
+            </div>
           </div>
-          <div>Device: ${debug.deviceName || "(none)"} · Stage: ${debug.stage}</div>
-          <div>Rx: ${debug.packetCount} (ok: ${debug.decodedCount})</div>
-          ${
-            debug.services.length > 0
-              ? html`<div>Services: ${debug.services.join(", ")}</div>`
-              : nothing
-          }
-          ${
-            debug.lastHex
-              ? html`
-                  <div>Raw (${debug.byteLength}B): ${debug.lastHex}</div>
-                  <div>ASCII: ${debug.lastAscii}</div>
-                `
-              : nothing
-          }
-          ${debug.lastError ? html`<div class="debug-error">Error: ${debug.lastError}</div>` : nothing}
-          ${
-            debug.logs.length > 0
-              ? html`<div class="debug-logs">${debug.logs.join(" | ")}</div>`
-              : nothing
-          }
-          <div class="debug-actions">
-            <brew-button variant="text" @button-click="${connectFelicitaAllDevices}">
-              Scan All BLE
-            </brew-button>
-            <brew-button variant="text" @button-click="${this._copyDebugLog}">
-              ${this._copied ? "Copied!" : "Copy Log"}
-            </brew-button>
-          </div>
-        </div>
+        </details>
       </brew-bottom-sheet>
     `;
   }
