@@ -1,0 +1,256 @@
+{
+  "exportedAt": "2026-08-10T21:10:33.667Z",
+  "app": "brew-me",
+  "data": {
+    "custom-brew-types": ["Nitro Cold Brew"],
+    "custom-step-labels": [],
+    "saved-brews": [
+      {
+        "brewType": "Chemex",
+        "ratio": 16,
+        "water": 500,
+        "coffee": 31.25,
+        "oz": 17.64,
+        "id": 1786128256329,
+        "createdAt": 1786128256329,
+        "lastBrewedAt": 1786312514504,
+        "rating": 4,
+        "tastingNote": "Fruity and tea like"
+      },
+      {
+        "brewType": "Nitro Cold Brew",
+        "ratio": 8,
+        "water": 3402,
+        "coffee": 425.25,
+        "oz": 120,
+        "id": 1786129468354,
+        "createdAt": 1786129468354,
+        "rating": 5
+      },
+      {
+        "brewType": "Chemex",
+        "ratio": 16,
+        "water": 425,
+        "coffee": 26.56,
+        "oz": 14.99,
+        "id": 1786149114383,
+        "createdAt": 1786149114383,
+        "lastBrewedAt": 1786311114288,
+        "rating": 3
+      },
+      {
+        "brewType": "Chemex",
+        "name": "Quin's Chemex",
+        "ratio": 16,
+        "water": 600,
+        "coffee": 37.5,
+        "oz": 21.16,
+        "id": 1786313927094,
+        "createdAt": 1786313927094
+      },
+      {
+        "brewType": "Clever Dripper",
+        "name": "TEst Save before timer",
+        "ratio": 16,
+        "water": 123,
+        "coffee": 7.69,
+        "oz": 4.34,
+        "id": 1786326686866,
+        "createdAt": 1786326686866,
+        "lastBrewedAt": 1786326703916
+      },
+      {
+        "brewType": "Kalita Wave",
+        "name": "Test",
+        "ratio": 16,
+        "water": 123,
+        "coffee": 7.69,
+        "oz": 4.34,
+        "id": 1786326734914,
+        "createdAt": 1786326734914
+      },
+      {
+        "brewType": "Hario Switch",
+        "ratio": 16,
+        "water": 123,
+        "coffee": 7.69,
+        "oz": 4.34,
+        "id": 1786327438879,
+        "createdAt": 1786327438879,
+        "lastBrewedAt": 1786327550869
+      },
+      {
+        "brewType": "Drip",
+        "ratio": 16,
+        "water": 123,
+        "coffee": 7.69,
+        "oz": 4.34,
+        "id": 1786327555857,
+        "createdAt": 1786327555857
+      },
+      {
+        "brewType": "Aeropress",
+        "name": "Jibbi Little · 2022",
+        "ratio": 8.33,
+        "water": 150,
+        "coffee": 18,
+        "oz": 5.29,
+        "brewSteps": {
+          "steps": [
+            {
+              "id": "2022-1-setup-Position",
+              "label": "Position",
+              "kind": "note",
+              "value": "Inverted"
+            },
+            {
+              "id": "2022-1-setup-Dose",
+              "label": "Dose",
+              "kind": "note",
+              "value": "18g"
+            },
+            {
+              "id": "2022-1-setup-Filter",
+              "label": "Filter",
+              "kind": "note",
+              "value": "1 AeroPress Classic, rinsed"
+            },
+            {
+              "id": "2022-1-setup-Grind",
+              "label": "Grind",
+              "kind": "note",
+              "value": "Timemore very coarse, then Kinu at setting 4; fines sifted out (100–200µm)"
+            },
+            {
+              "id": "2022-1-setup-Water",
+              "label": "Water",
+              "kind": "note",
+              "value": "Perfect Coffee Water, 90°C, 150ml"
+            },
+            {
+              "id": "2022-1-setup-Total time",
+              "label": "Total time",
+              "kind": "note",
+              "value": "2:10"
+            },
+            {
+              "id": "2022-1-pour-stir",
+              "label": "Pour & stir",
+              "kind": "timed",
+              "seconds": 80,
+              "note": "Pour 94ml water, stir gently 35 times"
+            },
+            {
+              "id": "2022-1-cap",
+              "label": "Cap & degas",
+              "kind": "timed",
+              "seconds": 10,
+              "note": "At 1:20, screw on the cap and press out remaining air"
+            },
+            {
+              "id": "2022-1-flip",
+              "label": "Flip",
+              "kind": "timed",
+              "seconds": 10,
+              "note": "At 1:30, flip the AeroPress"
+            },
+            {
+              "id": "2022-1-press",
+              "label": "Press",
+              "kind": "timed",
+              "seconds": 30,
+              "note": "Press for 30 seconds (1:40–2:10), yielding about 58–64g of concentrate"
+            },
+            {
+              "id": "2022-1-bypass",
+              "label": "Bypass & serve",
+              "kind": "note",
+              "value": "Bypass with 90°C water to 150g total (aim for a TDS of 1.3–1.35), serve"
+            }
+          ]
+        },
+        "recipeSource": {
+          "recipeId": "2022-1",
+          "label": "Jibbi Little · 2022, 1st place",
+          "ratio": 8.33,
+          "water": 150,
+          "coffee": 18,
+          "steps": [
+            {
+              "id": "2022-1-setup-Position",
+              "label": "Position",
+              "kind": "note",
+              "value": "Inverted"
+            },
+            {
+              "id": "2022-1-setup-Dose",
+              "label": "Dose",
+              "kind": "note",
+              "value": "18g"
+            },
+            {
+              "id": "2022-1-setup-Filter",
+              "label": "Filter",
+              "kind": "note",
+              "value": "1 AeroPress Classic, rinsed"
+            },
+            {
+              "id": "2022-1-setup-Grind",
+              "label": "Grind",
+              "kind": "note",
+              "value": "Timemore very coarse, then Kinu at setting 4; fines sifted out (100–200µm)"
+            },
+            {
+              "id": "2022-1-setup-Water",
+              "label": "Water",
+              "kind": "note",
+              "value": "Perfect Coffee Water, 90°C, 150ml"
+            },
+            {
+              "id": "2022-1-setup-Total time",
+              "label": "Total time",
+              "kind": "note",
+              "value": "2:10"
+            },
+            {
+              "id": "2022-1-pour-stir",
+              "label": "Pour & stir",
+              "kind": "timed",
+              "seconds": 80,
+              "note": "Pour 94ml water, stir gently 35 times"
+            },
+            {
+              "id": "2022-1-cap",
+              "label": "Cap & degas",
+              "kind": "timed",
+              "seconds": 10,
+              "note": "At 1:20, screw on the cap and press out remaining air"
+            },
+            {
+              "id": "2022-1-flip",
+              "label": "Flip",
+              "kind": "timed",
+              "seconds": 10,
+              "note": "At 1:30, flip the AeroPress"
+            },
+            {
+              "id": "2022-1-press",
+              "label": "Press",
+              "kind": "timed",
+              "seconds": 30,
+              "note": "Press for 30 seconds (1:40–2:10), yielding about 58–64g of concentrate"
+            },
+            {
+              "id": "2022-1-bypass",
+              "label": "Bypass & serve",
+              "kind": "note",
+              "value": "Bypass with 90°C water to 150g total (aim for a TDS of 1.3–1.35), serve"
+            }
+          ]
+        },
+        "id": 1786395958923,
+        "createdAt": 1786395958923
+      }
+    ]
+  }
+}

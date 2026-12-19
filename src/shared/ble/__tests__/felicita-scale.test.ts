@@ -1,0 +1,269 @@
+/// <reference types="web-bluetooth" />
+import { describe, expect, it, vi } from "vitest";
+import {
+  FELICITA_RESET_TIMER_COMMAND,
+  FELICITA_SCALE_DATA_CHARACTERISTIC_UUID,
+  FELICITA_SCALE_DEVICE_NAME_PREFIX,
+  FELICITA_SCALE_SERVICE_UUID,
+  FELICITA_START_TIMER_COMMAND,
+  FELICITA_STOP_TIMER_COMMAND,
+  FELICITA_TARE_COMMAND,
+  FELICITA_TOGGLE_PRECISION_COMMAND,
+  FELICITA_TOGGLE_UNIT_COMMAND,
+  FelicitaScaleConnection,
+  FlowRateEstimator,
+  decodeFelicitaStatusPacket,
+} from "../felicita-scale";
+import type {
+  BookooConnectionState,
+  IBookooScaleReading,
+} from "../../interfaces/bookoo-ble.interface";
+
+const buildPacket = (options: {
+  sign?: "+" | "-";
+  digits?: string;
+  unit?: string;
+  batteryRaw?: number;
+}): DataView => {
+  const { sign = "+", digits = "001230", unit = " g", batteryRaw = 144 } = options;
+  const bytes = new Uint8Array(18);
+  bytes[0] = 0x01;
+  bytes[1] = 0x02;
+  bytes[2] = sign.charCodeAt(0);
+  for (let i = 0; i < 6; i++) bytes[3 + i] = digits.charCodeAt(i);
+  bytes[9] = unit.charCodeAt(0);
+  bytes[10] = unit.charCodeAt(1);
+  bytes[11] = 0x53; // 'S'
+  bytes[12] = 0x4f; // 'O'
+  bytes[13] = 0x30; // '0'
+  bytes[14] = 0x22;
+  bytes[15] = batteryRaw;
+  bytes[16] = 0x0d;
+  bytes[17] = 0x0a;
+  return new DataView(bytes.buffer);
+};
+
+interface IFakeBleRig {
+  bluetooth: Bluetooth;
+  emitNotification: (view: DataView) => void;
+  emitDisconnect: () => void;
+  writeValueWithoutResponse: ReturnType<typeof vi.fn>;
+  writeValue: ReturnType<typeof vi.fn>;
+  requestDevice: ReturnType<typeof vi.fn>;
+  disconnect: ReturnType<typeof vi.fn>;
+}
+
+const createFakeBleRig = (writeWithoutResponse = true): IFakeBleRig => {
+  const charListeners = new Map<string, Set<EventListener>>();
+  const deviceListeners = new Map<string, Set<EventListener>>();
+
+  const writeValueWithoutResponse = vi.fn().mockResolvedValue(undefined);
+  const writeValue = vi.fn().mockResolvedValue(undefined);
+  const disconnect = vi.fn();
+
+  const characteristic = {
+    value: null as DataView | null,
+    properties: { writeWithoutResponse, write: true },
+    startNotifications: vi.fn().mockResolvedValue(undefined),
+    writeValueWithoutResponse,
+    writeValue,
+    addEventListener: (type: string, listener: EventListener) => {
+      if (!charListeners.has(type)) charListeners.set(type, new Set());
+      charListeners.get(type)?.add(listener);
+    },
+    removeEventListener: (type: string, listener: EventListener) => {
+      charListeners.get(type)?.delete(listener);
+    },
+  };
+
+  const service = {
+    getCharacteristic: vi.fn(async (uuid: string) => {
+      if (uuid !== FELICITA_SCALE_DATA_CHARACTERISTIC_UUID) {
+        throw new Error(`Unexpected characteristic: ${uuid}`);
+      }
+      return characteristic;
+    }),
+  };
+
+  const server = {
+    connect: vi.fn(),
+    disconnect,
+    getPrimaryService: vi.fn(async (uuid: string) => {
+      if (uuid !== FELICITA_SCALE_SERVICE_UUID) {
+        throw new Error(`Unexpected service: ${uuid}`);
+      }
+      return service;
+    }),
+  };
+  server.connect.mockResolvedValue(server);
+
+  const device = {
+    gatt: server,
+    addEventListener: (type: string, listener: EventListener) => {
+      if (!deviceListeners.has(type)) deviceListeners.set(type, new Set());
+      deviceListeners.get(type)?.add(listener);
+    },
+    removeEventListener: (type: string, listener: EventListener) => {
+      deviceListeners.get(type)?.delete(listener);
+    },
+  };
+
+  const requestDevice = vi.fn().mockResolvedValue(device);
+
+  return {
+    bluetooth: { requestDevice } as unknown as Bluetooth,
+    emitNotification: (view: DataView) => {
+      characteristic.value = view;
+      const event = { target: characteristic } as unknown as Event;
+      for (const listener of charListeners.get("characteristicvaluechanged") ?? []) {
+        listener(event);
+      }
+    },
+    emitDisconnect: () => {
+      const event = new Event("gattserverdisconnected");
+      for (const listener of deviceListeners.get("gattserverdisconnected") ?? []) {
+        listener(event);
+      }
+    },
+    writeValueWithoutResponse,
+    writeValue,
+    requestDevice,
+    disconnect,
+  };
+};
+
+describe("decodeFelicitaStatusPacket", () => {
+  it("decodes a positive gram weight packet and maps battery percent", () => {
+    const packet = buildPacket({ sign: "+", digits: "010150", unit: " g", batteryRaw: 144 });
+    expect(decodeFelicitaStatusPacket(packet)).toEqual({
+      weightGrams: 101.5,
+      unit: "g",
+      batteryPercent: 52,
+    });
+  });
+
+  it("decodes negative weights when removing a server", () => {
+    const packet = buildPacket({ sign: "-", digits: "004520", unit: " g", batteryRaw: 158 });
+    expect(decodeFelicitaStatusPacket(packet)).toEqual({
+      weightGrams: -45.2,
+      unit: "g",
+      batteryPercent: 100,
+    });
+  });
+
+  it("converts ounce readings to grams", () => {
+    const packet = buildPacket({ sign: "+", digits: "000100", unit: "oz", batteryRaw: 129 });
+    expect(decodeFelicitaStatusPacket(packet)).toEqual({
+      weightGrams: 28.35,
+      unit: "oz",
+      batteryPercent: 0,
+    });
+  });
+
+  it("clamps out-of-range battery bytes to 0..100", () => {
+    expect(decodeFelicitaStatusPacket(buildPacket({ batteryRaw: 100 }))?.batteryPercent).toBe(0);
+    expect(decodeFelicitaStatusPacket(buildPacket({ batteryRaw: 200 }))?.batteryPercent).toBe(100);
+  });
+
+  it("returns null for short, wrong-header, bad-sign, or non-digit packets", () => {
+    expect(decodeFelicitaStatusPacket(new DataView(new Uint8Array(10).buffer))).toBeNull();
+
+    const badHeader = buildPacket({});
+    badHeader.setUint8(0, 0x09);
+    expect(decodeFelicitaStatusPacket(badHeader)).toBeNull();
+
+    const badSign = buildPacket({});
+    badSign.setUint8(2, 0x3f);
+    expect(decodeFelicitaStatusPacket(badSign)).toBeNull();
+
+    const badDigit = buildPacket({ digits: "0012A0" });
+    expect(decodeFelicitaStatusPacket(badDigit)).toBeNull();
+  });
+});
+
+describe("FlowRateEstimator", () => {
+  it("computes smoothed g/s from weight changes over time and resets cleanly", () => {
+    const estimator = new FlowRateEstimator(600);
+    expect(estimator.push(0, 0)).toBe(0);
+    expect(estimator.push(20, 0.5)).toBe(0); // below 50ms minimum delta
+    expect(estimator.push(200, 1.0)).toBe(5);
+    expect(estimator.push(400, 2.0)).toBe(5);
+    expect(estimator.push(1000, 5.0)).toBe(5);
+
+    estimator.reset();
+    expect(estimator.push(1100, 5.0)).toBe(0);
+  });
+});
+
+describe("FelicitaScaleConnection", () => {
+  it("connects with FFE0/FELICITA filters, streams readings with flow rate, and handles commands", async () => {
+    let nowMs = 1000;
+    const rig = createFakeBleRig(true);
+    const connection = new FelicitaScaleConnection(rig.bluetooth, () => nowMs);
+
+    const states: BookooConnectionState[] = [];
+    const readings: IBookooScaleReading[] = [];
+    connection.onStateChange((state) => states.push(state));
+    connection.onReading((reading) => readings.push(reading));
+
+    await connection.connect();
+
+    expect(rig.requestDevice).toHaveBeenCalledWith({
+      filters: [
+        { services: [FELICITA_SCALE_SERVICE_UUID] },
+        { namePrefix: FELICITA_SCALE_DEVICE_NAME_PREFIX },
+      ],
+      optionalServices: [FELICITA_SCALE_SERVICE_UUID],
+    });
+    expect(states).toEqual(["connecting", "connected"]);
+
+    await connection.startTimer();
+    rig.emitNotification(buildPacket({ digits: "000000", batteryRaw: 158 }));
+    nowMs = 1500;
+    rig.emitNotification(buildPacket({ digits: "000250", batteryRaw: 158 }));
+
+    expect(readings).toHaveLength(2);
+    expect(readings[0]).toEqual({
+      timeMs: 0,
+      weightGrams: 0,
+      flowRateGramsPerSecond: 0,
+      batteryPercent: 100,
+    });
+    expect(readings[1]).toEqual({
+      timeMs: 500,
+      weightGrams: 2.5,
+      flowRateGramsPerSecond: 5,
+      batteryPercent: 100,
+    });
+
+    await connection.tare();
+    await connection.stopTimer();
+    await connection.resetTimer();
+    await connection.togglePrecision();
+    await connection.toggleUnit();
+
+    expect(rig.writeValueWithoutResponse.mock.calls.map((c) => c[0])).toEqual([
+      FELICITA_START_TIMER_COMMAND,
+      FELICITA_TARE_COMMAND,
+      FELICITA_STOP_TIMER_COMMAND,
+      FELICITA_RESET_TIMER_COMMAND,
+      FELICITA_TOGGLE_PRECISION_COMMAND,
+      FELICITA_TOGGLE_UNIT_COMMAND,
+    ]);
+
+    rig.emitDisconnect();
+    expect(connection.getState()).toBe("disconnected");
+  });
+
+  it("falls back to writeValue when writeWithoutResponse is unsupported", async () => {
+    const rig = createFakeBleRig(false);
+    const connection = new FelicitaScaleConnection(rig.bluetooth);
+
+    await connection.connect();
+    await connection.tare();
+
+    expect(rig.writeValueWithoutResponse).not.toHaveBeenCalled();
+    expect(rig.writeValue).toHaveBeenCalledWith(FELICITA_TARE_COMMAND);
+    connection.disconnect();
+  });
+});

@@ -1,0 +1,313 @@
+/// <reference types="web-bluetooth" />
+import type {
+  BookooConnectionState,
+  IBookooScaleReading,
+} from "../interfaces/bookoo-ble.interface";
+
+export const FELICITA_SCALE_DEVICE_NAME_PREFIX = "FELICITA";
+export const FELICITA_SCALE_SERVICE_UUID = "0000ffe0-0000-1000-8000-00805f9b34fb";
+export const FELICITA_SCALE_DATA_CHARACTERISTIC_UUID = "0000ffe1-0000-1000-8000-00805f9b34fb";
+
+/** Standard single-byte ASCII commands accepted by the Felicita Arc BLE serial characteristic. */
+export const FELICITA_TARE_COMMAND = Uint8Array.of(0x54); // 'T'
+export const FELICITA_START_TIMER_COMMAND = Uint8Array.of(0x52); // 'R'
+export const FELICITA_STOP_TIMER_COMMAND = Uint8Array.of(0x53); // 'S'
+export const FELICITA_RESET_TIMER_COMMAND = Uint8Array.of(0x43); // 'C'
+export const FELICITA_TOGGLE_TIMER_COMMAND = Uint8Array.of(0x42); // 'B'
+export const FELICITA_TOGGLE_PRECISION_COMMAND = Uint8Array.of(0x44); // 'D'
+export const FELICITA_TOGGLE_UNIT_COMMAND = Uint8Array.of(0x55); // 'U'
+
+const PACKET_LENGTH = 18;
+const HEADER_BYTE_0 = 0x01;
+const HEADER_BYTE_1 = 0x02;
+const POSITIVE_SIGN_BYTE = 0x2b; // '+'
+const NEGATIVE_SIGN_BYTE = 0x2d; // '-'
+const ASCII_ZERO = 0x30;
+const ASCII_NINE = 0x39;
+const MIN_BATTERY_RAW = 129;
+const MAX_BATTERY_RAW = 158;
+const GRAMS_PER_OUNCE = 28.349523125;
+
+const FLOW_WINDOW_MS = 600;
+const MIN_FLOW_DT_MS = 50;
+
+const unitDecoder = new TextDecoder();
+
+export type FelicitaScaleUnit = "g" | "oz" | "unknown";
+
+export interface IFelicitaScalePacket {
+  /** Signed weight converted to grams (0.01g resolution when the scale is in gram mode). */
+  weightGrams: number;
+  /** Raw unit reported by the scale. */
+  unit: FelicitaScaleUnit;
+  /** Estimated battery percentage, clamped to 0–100. */
+  batteryPercent: number;
+}
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max);
+
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+const parseUnit = (rawUnit: string): FelicitaScaleUnit => {
+  const normalized = rawUnit.trim().toLowerCase();
+  if (normalized === "g") return "g";
+  if (normalized === "oz") return "oz";
+  return "unknown";
+};
+
+/**
+ * Decodes an 18-byte Felicita Arc BLE status notification from characteristic `0xFFE1`.
+ *
+ * Frame layout:
+ * - `[0..1]` header (`0x01 0x02`)
+ * - `[2]` sign byte (`'+'` / `'-'`)
+ * - `[3..8]` six ASCII digit bytes representing value × 100
+ * - `[9..10]` unit text (`" g"` or `"oz"`)
+ * - `[15]` raw battery byte (`129..158` mapped linearly to `0..100%`)
+ * - `[16..17]` CRLF terminator (`0x0D 0x0A`)
+ */
+export const decodeFelicitaStatusPacket = (data: DataView): IFelicitaScalePacket | null => {
+  if (data.byteLength < PACKET_LENGTH) return null;
+  if (data.getUint8(0) !== HEADER_BYTE_0 || data.getUint8(1) !== HEADER_BYTE_1) return null;
+
+  const signByte = data.getUint8(2);
+  if (signByte !== POSITIVE_SIGN_BYTE && signByte !== NEGATIVE_SIGN_BYTE) return null;
+
+  let rawDigits = 0;
+  for (let i = 3; i <= 8; i++) {
+    const byte = data.getUint8(i);
+    if (byte < ASCII_ZERO || byte > ASCII_NINE) return null;
+    rawDigits = rawDigits * 10 + (byte - ASCII_ZERO);
+  }
+
+  const unitBytes = new Uint8Array(data.buffer, data.byteOffset + 9, 2);
+  const unit = parseUnit(unitDecoder.decode(unitBytes));
+  const rawValue = rawDigits / 100;
+  const signedValue = signByte === NEGATIVE_SIGN_BYTE ? -rawValue : rawValue;
+  const weightGrams = round2(unit === "oz" ? signedValue * GRAMS_PER_OUNCE : signedValue);
+
+  const batteryRaw = data.getUint8(15);
+  const batteryPercent = clamp(
+    Math.round(((batteryRaw - MIN_BATTERY_RAW) / (MAX_BATTERY_RAW - MIN_BATTERY_RAW)) * 100),
+    0,
+    100,
+  );
+
+  return { weightGrams, unit, batteryPercent };
+};
+
+interface IWeightSample {
+  timestampMs: number;
+  weightGrams: number;
+}
+
+/**
+ * Estimates smoothed flow rate (g/s) over a short sliding window because the Felicita Arc
+ * notification frame only reports weight, unit, and battery (not onboard flow rate).
+ */
+export class FlowRateEstimator {
+  private readonly samples: IWeightSample[] = [];
+  private readonly windowMs: number;
+
+  constructor(windowMs = FLOW_WINDOW_MS) {
+    this.windowMs = windowMs;
+  }
+
+  reset(): void {
+    this.samples.length = 0;
+  }
+
+  push(timestampMs: number, weightGrams: number): number {
+    this.samples.push({ timestampMs, weightGrams });
+
+    const cutoff = timestampMs - this.windowMs;
+    while (this.samples.length > 2 && this.samples[0].timestampMs < cutoff) {
+      this.samples.shift();
+    }
+
+    if (this.samples.length < 2) return 0;
+
+    const first = this.samples[0];
+    const last = this.samples[this.samples.length - 1];
+    const dtMs = last.timestampMs - first.timestampMs;
+    if (dtMs < MIN_FLOW_DT_MS) return 0;
+
+    const rate = ((last.weightGrams - first.weightGrams) / dtMs) * 1000;
+    return round2(rate);
+  }
+}
+
+/**
+ * Web Bluetooth connection wrapper for the Felicita Arc coffee scale.
+ * Adapts Felicita's `0xFFE0` / `0xFFE1` serial stream to the same `IBookooScaleReading`
+ * telemetry shape consumed by `telemetry.store.ts` and the Timer screen.
+ */
+export class FelicitaScaleConnection {
+  private readonly bluetooth: Bluetooth;
+  private readonly now: () => number;
+  private readonly flowEstimator = new FlowRateEstimator();
+  private device: BluetoothDevice | null = null;
+  private dataCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
+  private state: BookooConnectionState = "disconnected";
+  private timerStartMs: number | null = null;
+  private elapsedOffsetMs = 0;
+  private readonly readingListeners = new Set<(reading: IBookooScaleReading) => void>();
+  private readonly stateListeners = new Set<(state: BookooConnectionState) => void>();
+
+  constructor(bluetooth?: Bluetooth, now: () => number = () => Date.now()) {
+    this.bluetooth = bluetooth ?? navigator.bluetooth;
+    this.now = now;
+  }
+
+  getState(): BookooConnectionState {
+    return this.state;
+  }
+
+  onReading(listener: (reading: IBookooScaleReading) => void): () => void {
+    this.readingListeners.add(listener);
+    return () => this.readingListeners.delete(listener);
+  }
+
+  onStateChange(listener: (state: BookooConnectionState) => void): () => void {
+    this.stateListeners.add(listener);
+    return () => this.stateListeners.delete(listener);
+  }
+
+  async connect(): Promise<void> {
+    if (this.state !== "disconnected") {
+      throw new Error("Felicita Arc is already connecting or connected");
+    }
+    this.setState("connecting");
+    try {
+      const device = await this.bluetooth.requestDevice({
+        filters: [
+          { services: [FELICITA_SCALE_SERVICE_UUID] },
+          { namePrefix: FELICITA_SCALE_DEVICE_NAME_PREFIX },
+        ],
+        optionalServices: [FELICITA_SCALE_SERVICE_UUID],
+      });
+      device.addEventListener("gattserverdisconnected", this.handleGattDisconnected);
+      this.device = device;
+
+      const server = await device.gatt?.connect();
+      if (!server) throw new Error("Felicita Arc GATT server is unavailable");
+
+      const service = await server.getPrimaryService(FELICITA_SCALE_SERVICE_UUID);
+      this.dataCharacteristic = await service.getCharacteristic(
+        FELICITA_SCALE_DATA_CHARACTERISTIC_UUID,
+      );
+
+      this.dataCharacteristic.addEventListener(
+        "characteristicvaluechanged",
+        this.handleScaleNotification,
+      );
+      await this.dataCharacteristic.startNotifications();
+
+      this.flowEstimator.reset();
+      this.timerStartMs = null;
+      this.elapsedOffsetMs = 0;
+      this.setState("connected");
+    } catch (error) {
+      this.teardown();
+      throw error;
+    }
+  }
+
+  disconnect(): void {
+    this.teardown();
+  }
+
+  async tare(): Promise<void> {
+    await this.sendCommand(FELICITA_TARE_COMMAND);
+    this.flowEstimator.reset();
+  }
+
+  async startTimer(): Promise<void> {
+    await this.sendCommand(FELICITA_START_TIMER_COMMAND);
+    if (this.timerStartMs === null) {
+      this.timerStartMs = this.now();
+    }
+  }
+
+  async stopTimer(): Promise<void> {
+    await this.sendCommand(FELICITA_STOP_TIMER_COMMAND);
+    if (this.timerStartMs !== null) {
+      this.elapsedOffsetMs += this.now() - this.timerStartMs;
+      this.timerStartMs = null;
+    }
+  }
+
+  async resetTimer(): Promise<void> {
+    await this.sendCommand(FELICITA_RESET_TIMER_COMMAND);
+    this.timerStartMs = null;
+    this.elapsedOffsetMs = 0;
+  }
+
+  async togglePrecision(): Promise<void> {
+    await this.sendCommand(FELICITA_TOGGLE_PRECISION_COMMAND);
+  }
+
+  async toggleUnit(): Promise<void> {
+    await this.sendCommand(FELICITA_TOGGLE_UNIT_COMMAND);
+  }
+
+  private getElapsedMs(nowMs: number): number {
+    if (this.timerStartMs === null) return this.elapsedOffsetMs;
+    return this.elapsedOffsetMs + Math.max(0, nowMs - this.timerStartMs);
+  }
+
+  private async sendCommand(command: Uint8Array<ArrayBuffer>): Promise<void> {
+    const characteristic = this.dataCharacteristic;
+    if (!characteristic) throw new Error("Felicita Arc is not connected");
+
+    if (characteristic.properties?.writeWithoutResponse) {
+      await characteristic.writeValueWithoutResponse(command);
+    } else {
+      await characteristic.writeValue(command);
+    }
+  }
+
+  private readonly handleScaleNotification = (event: Event): void => {
+    const characteristic = event.target as BluetoothRemoteGATTCharacteristic;
+    const data = characteristic.value;
+    if (!data) return;
+
+    const packet = decodeFelicitaStatusPacket(data);
+    if (!packet) return;
+
+    const nowMs = this.now();
+    const reading: IBookooScaleReading = {
+      timeMs: this.getElapsedMs(nowMs),
+      weightGrams: packet.weightGrams,
+      flowRateGramsPerSecond: this.flowEstimator.push(nowMs, packet.weightGrams),
+      batteryPercent: packet.batteryPercent,
+    };
+
+    for (const listener of this.readingListeners) listener(reading);
+  };
+
+  private readonly handleGattDisconnected = (): void => {
+    this.teardown();
+  };
+
+  private teardown(): void {
+    this.dataCharacteristic?.removeEventListener(
+      "characteristicvaluechanged",
+      this.handleScaleNotification,
+    );
+    this.device?.removeEventListener("gattserverdisconnected", this.handleGattDisconnected);
+    this.device?.gatt?.disconnect();
+    this.device = null;
+    this.dataCharacteristic = null;
+    this.flowEstimator.reset();
+    this.timerStartMs = null;
+    this.elapsedOffsetMs = 0;
+    this.setState("disconnected");
+  }
+
+  private setState(state: BookooConnectionState): void {
+    this.state = state;
+    for (const listener of this.stateListeners) listener(state);
+  }
+}

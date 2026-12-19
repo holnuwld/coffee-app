@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(cp /Users/quincarter/Documents/Dev/brew-me-app-lit/screenshots/*.png /Users/quincarter/Documents/Dev/brew-me-app-lit/public/screenshots/ *)",
+      "Bash(python3 -m json.tool)",
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)",
+      "Bash(gh pr create --title 'Update PWA install screenshots' --body ' *)",
+      "Bash(xargs -I{} dirname {})",
+      "Bash(grep -n \"^a\\\\b\\\\|^a,\\\\|^a {\" src/index.css)",
+      "Bash(xargs -I{} sh -c 'echo {}; ls {}')",
+      "Bash(npx tsc *)",
+      "Bash(git fetch *)",
+      "Bash(echo \"lint exit: $?\")",
+      "Bash(echo \"exit $?\")",
+      "WebFetch(domain:developer.chrome.com)",
+      "WebSearch",
+      "Bash(npx vitest *)",
+      "Bash(npm ls *)",
+      "Bash(npm install *)",
+      "Bash(cat)",
+      "Bash(git -C /Users/quincarter/Documents/Dev/brew-me-app-lit status --porcelain src/components/avatar/__tests__/Avatar.test.ts)",
+      "Bash(git -C /Users/quincarter/Documents/Dev/brew-me-app-lit status --porcelain)",
+      "Bash(xargs cat)",
+      "Bash(echo \"exit=$?\")",
+      "Bash(npx playwright *)",
+      "Bash(rm -f /tmp/debug.spec.ts; git status --short | grep -i zzz)",
+      "Bash(xargs -I{} basename {})",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(git status *)",
+      "Bash(grep -n \"^a\\\\b\\\\|^a,\\\\|a {\" /Users/quincarter/Documents/Dev/brew-me-app-lit/src/index.css)",
+      "Bash(git -C /Users/quincarter/Documents/Dev/brew-me-app-lit status --porcelain=v1)",
+      "Bash(cd /Users/quincarter/Documents/Dev/brew-me-app-lit && cat playwright.config.ts 2>/dev/null | head -50)",
+      "Bash(gh issue *)",
+      "Bash(gh api graphql -f 'query= *)"
+    ]
+  }
+}
