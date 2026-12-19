@@ -1,3 +1,5 @@
+import { withBase } from "../configuration/base-path";
+
 /**
  * Performs a client-side navigation compatible with @lit-labs/router, which
  * listens for the native `popstate` event to re-render its outlet. Use this
@@ -5,6 +7,6 @@
  * router already intercepts same-origin anchor clicks on its own).
  */
 export const navigateTo = (pathname: string): void => {
-  window.history.pushState({}, "", pathname);
+  window.history.pushState({}, "", withBase(pathname));
   window.dispatchEvent(new PopStateEvent("popstate"));
 };

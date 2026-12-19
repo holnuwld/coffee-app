@@ -4,6 +4,7 @@ import "../avatar/brew-avatar";
 import "../icon/brew-icon";
 import "../icon-button/brew-icon-button";
 import "../star-rating/brew-star-rating";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import { ListRowStyles } from "./list-row.styles";
 import { REPLAY_ICON } from "../../shared/icons/replay.svg";
 import { CHEVRON_RIGHT_ICON_SVG } from "../../shared/icons/chevron-right.svg";
@@ -105,7 +106,7 @@ export class ListRow extends LitElement {
 
   render(): HTMLTemplateResult {
     return html`
-      <a class="row" href="${this.href}">
+      <a class="row" href="${resolveAppHref(this.href)}">
         ${this._renderLeading()}
         <span class="text">
           <span class="headline-row">

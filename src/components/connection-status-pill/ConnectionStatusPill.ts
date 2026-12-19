@@ -24,7 +24,7 @@ export class ConnectionStatusPill extends LitElement {
   render(): HTMLTemplateResult {
     return html`
       <span class="dot"></span>
-      <span class="label">${STATE_LABELS[this.state]}</span>
+      <span class="label" translate="no">${STATE_LABELS[this.state]}</span>
     `;
   }
 }

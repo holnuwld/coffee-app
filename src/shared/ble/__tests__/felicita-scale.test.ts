@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   FELICITA_RESET_TIMER_COMMAND,
+  FELICITA_SCALE_ALT_NAME_PREFIX,
+  FELICITA_SCALE_ALT_SERVICE_UUID,
   FELICITA_SCALE_DATA_CHARACTERISTIC_UUID,
   FELICITA_SCALE_DEVICE_NAME_PREFIX,
   FELICITA_SCALE_SERVICE_UUID,
@@ -12,6 +14,7 @@ import {
   FELICITA_TOGGLE_UNIT_COMMAND,
   FelicitaScaleConnection,
   FlowRateEstimator,
+  type IFelicitaRawNotification,
   decodeFelicitaStatusPacket,
 } from "../felicita-scale";
 import type {
@@ -98,6 +101,7 @@ const createFakeBleRig = (writeWithoutResponse = true): IFakeBleRig => {
   server.connect.mockResolvedValue(server);
 
   const device = {
+    name: "FELICITA",
     gatt: server,
     addEventListener: (type: string, listener: EventListener) => {
       if (!deviceListeners.has(type)) deviceListeners.set(type, new Set());
@@ -212,8 +216,9 @@ describe("FelicitaScaleConnection", () => {
       filters: [
         { services: [FELICITA_SCALE_SERVICE_UUID] },
         { namePrefix: FELICITA_SCALE_DEVICE_NAME_PREFIX },
+        { namePrefix: FELICITA_SCALE_ALT_NAME_PREFIX },
       ],
-      optionalServices: [FELICITA_SCALE_SERVICE_UUID],
+      optionalServices: [FELICITA_SCALE_SERVICE_UUID, FELICITA_SCALE_ALT_SERVICE_UUID],
     });
     expect(states).toEqual(["connecting", "connected"]);
 
@@ -265,5 +270,43 @@ describe("FelicitaScaleConnection", () => {
     expect(rig.writeValueWithoutResponse).not.toHaveBeenCalled();
     expect(rig.writeValue).toHaveBeenCalledWith(FELICITA_TARE_COMMAND);
     connection.disconnect();
+  });
+
+  it("emits onRawNotification for both valid and malformed packets with device metadata", async () => {
+    const rig = createFakeBleRig(true);
+    const connection = new FelicitaScaleConnection(rig.bluetooth);
+    const rawEvents: IFelicitaRawNotification[] = [];
+    const readings: IBookooScaleReading[] = [];
+
+    connection.onRawNotification((info) => rawEvents.push(info));
+    connection.onReading((reading) => readings.push(reading));
+
+    await connection.connect();
+    expect(connection.getDeviceName()).toBe("FELICITA");
+
+    rig.emitNotification(buildPacket({ digits: "001230", batteryRaw: 144 }));
+    const malformed = new DataView(Uint8Array.of(0xab, 0xcd, 0x41).buffer);
+    rig.emitNotification(malformed);
+
+    expect(readings).toHaveLength(1);
+    expect(rawEvents).toHaveLength(2);
+    expect(rawEvents[0]).toMatchObject({
+      deviceName: "FELICITA",
+      byteLength: 18,
+      decoded: true,
+    });
+    expect(rawEvents[0].hex.startsWith("01 02 2B")).toBe(true);
+    expect(rawEvents[0].ascii).toContain("001230");
+
+    expect(rawEvents[1]).toEqual({
+      deviceName: "FELICITA",
+      hex: "AB CD 41",
+      ascii: "..A",
+      byteLength: 3,
+      decoded: false,
+    });
+
+    connection.disconnect();
+    expect(connection.getDeviceName()).toBe("");
   });
 });

@@ -1,6 +1,7 @@
 import { type HTMLTemplateResult, html, LitElement, nothing, type SVGTemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import "../icon/brew-icon";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import { IconButtonStyles } from "./icon-button.styles";
 
 export type IconButtonVariant = "standard" | "filled" | "fab";
@@ -38,7 +39,7 @@ export class IconButton extends LitElement {
     return this.href
       ? html`<a
           class="btn ${this.variant}"
-          href="${this.href}"
+          href="${resolveAppHref(this.href)}"
           aria-label="${this.ariaLabelText || nothing}"
           >${inner}</a
         >`

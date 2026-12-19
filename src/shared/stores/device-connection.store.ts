@@ -6,8 +6,19 @@ import type { BookooConnectionState } from "../interfaces/bookoo-ble.interface";
 import { isWebBluetoothSupported } from "../utilities/web-bluetooth.utility";
 import { recordMonitorReading, recordScaleReading } from "./telemetry.store";
 
+export interface IFelicitaDebugState {
+  deviceName: string;
+  lastHex: string;
+  lastAscii: string;
+  byteLength: number;
+  packetCount: number;
+  decodedCount: number;
+  lastError: string;
+}
+
 export const scaleConnectionStateSignal = signal<BookooConnectionState>("disconnected");
 export const felicitaConnectionStateSignal = signal<BookooConnectionState>("disconnected");
+export const felicitaDebugSignal = signal<IFelicitaDebugState | null>(null);
 export const monitorConnectionStateSignal = signal<BookooConnectionState>("disconnected");
 
 export const scaleConnectedSignal = computed(
@@ -103,9 +114,32 @@ const getFelicitaConnection = (): FelicitaScaleConnection => {
         return;
       }
       felicitaConnectionStateSignal.value = state;
-      if (state === "connected") anyDeviceConnectedThisSessionSignal.value = true;
+      if (state === "connected") {
+        anyDeviceConnectedThisSessionSignal.value = true;
+        felicitaDebugSignal.value = {
+          deviceName: felicitaConnection?.getDeviceName() ?? "",
+          lastHex: "",
+          lastAscii: "",
+          byteLength: 0,
+          packetCount: 0,
+          decodedCount: 0,
+          lastError: "",
+        };
+      }
     });
     felicitaConnection.onReading(recordScaleReading);
+    felicitaConnection.onRawNotification((info) => {
+      const prev = felicitaDebugSignal.value;
+      felicitaDebugSignal.value = {
+        deviceName: info.deviceName,
+        lastHex: info.hex,
+        lastAscii: info.ascii,
+        byteLength: info.byteLength,
+        packetCount: (prev?.packetCount ?? 0) + 1,
+        decodedCount: (prev?.decodedCount ?? 0) + (info.decoded ? 1 : 0),
+        lastError: prev?.lastError ?? "",
+      };
+    });
   }
   return felicitaConnection;
 };
@@ -154,6 +188,17 @@ export const connectFelicitaScale = async (): Promise<void> => {
     await getFelicitaConnection().connect();
   } catch (error) {
     if (!(error instanceof DOMException && error.name === "NotFoundError")) {
+      const message = error instanceof Error ? error.message : String(error);
+      const prev = felicitaDebugSignal.value;
+      felicitaDebugSignal.value = {
+        deviceName: prev?.deviceName ?? "",
+        lastHex: prev?.lastHex ?? "",
+        lastAscii: prev?.lastAscii ?? "",
+        byteLength: prev?.byteLength ?? 0,
+        packetCount: prev?.packetCount ?? 0,
+        decodedCount: prev?.decodedCount ?? 0,
+        lastError: message,
+      };
       console.error("Failed to connect Felicita Arc:", error);
     }
   }
@@ -162,6 +207,7 @@ export const connectFelicitaScale = async (): Promise<void> => {
 export const disconnectFelicitaScale = async (): Promise<void> => {
   if (felicitaConnectionStateSignal.value === "connecting") felicitaCancelRequested = true;
   felicitaConnection?.disconnect();
+  felicitaDebugSignal.value = null;
 };
 
 /** Sends a tare command to whichever scale is currently connected (Felicita Arc or Bookoo). */

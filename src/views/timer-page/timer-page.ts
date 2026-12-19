@@ -244,7 +244,7 @@ export class TimerPage extends SignalWatcher(LitElement) {
       felicitaConnectionStateSignal.value === "connected";
 
     return html`
-      <div class="telemetry-row">
+      <div class="telemetry-row" translate="no">
         <brew-stat-tile value="${weight}" label="Weight (g)"></brew-stat-tile>
         ${
           scaleConnected && monitorConnectionStateSignal.value !== "connected"

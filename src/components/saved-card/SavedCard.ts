@@ -1,5 +1,6 @@
 import { type HTMLTemplateResult, html, LitElement, nothing, type SVGTemplateResult } from "lit";
 import { property } from "lit/decorators.js";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import { formatRatio } from "../../shared/utilities/format-ratio.utility";
 import "../avatar/brew-avatar";
 import "../icon-button/brew-icon-button";
@@ -62,7 +63,7 @@ export class SavedCard extends LitElement {
 
   render(): HTMLTemplateResult {
     return html`
-      <a class="card" href="${this.href}">
+      <a class="card" href="${resolveAppHref(this.href)}">
         <brew-avatar
           initial="${this.avatarInitial}"
           background="${this.avatarBg}"

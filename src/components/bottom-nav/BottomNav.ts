@@ -1,6 +1,7 @@
 import { type HTMLTemplateResult, html, LitElement, SVGTemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import "../icon/brew-icon";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import { BottomNavStyles } from "./bottom-nav.styles";
 import {
   CALCULATE_ICON_SVG,
@@ -53,7 +54,7 @@ export class BottomNav extends LitElement {
         ${TABS.map((tab) => {
           const isActive = tab.id === this.active;
           return html`
-            <a class="tab" href="${tab.href}">
+            <a class="tab" href="${resolveAppHref(tab.href)}">
               <span class="icon-wrap ${isActive ? "active" : ""}">
                 <brew-icon .svg="${tab.icon}"></brew-icon>
               </span>

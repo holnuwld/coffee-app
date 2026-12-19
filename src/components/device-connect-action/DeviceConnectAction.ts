@@ -32,6 +32,7 @@ export class DeviceConnectAction extends LitElement {
     if (this.state === "connected") {
       return html`
         <brew-icon-button
+          translate="no"
           .svgIcon="${CLOSE_ICON}"
           size="14"
           style="--icon-button-size: 24px"
@@ -43,6 +44,7 @@ export class DeviceConnectAction extends LitElement {
 
     return html`
       <brew-button
+        translate="no"
         variant="text"
         @button-click="${this.state === "connecting" ? this._onDisconnectClick : this._onConnectClick}"
         >${this.state === "connecting" ? "Cancel" : "Connect"}</brew-button

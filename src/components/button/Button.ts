@@ -1,5 +1,6 @@
 import { type HTMLTemplateResult, html, LitElement } from "lit";
 import { property } from "lit/decorators.js";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import { ButtonStyles } from "./button.styles";
 
 export type ButtonVariant = "filled" | "outlined" | "text";
@@ -45,7 +46,7 @@ export class Button extends LitElement {
   render(): HTMLTemplateResult {
     const classes = `btn ${this.variant} ${this.tone} ${this.fullWidth ? "full-width" : ""} ${this.large ? "large" : ""}`;
     return this.href
-      ? html`<a class="${classes}" href="${this.href}" @click="${this._onClick}"><slot></slot></a>`
+      ? html`<a class="${classes}" href="${resolveAppHref(this.href)}" @click="${this._onClick}"><slot></slot></a>`
       : html`
           <button
             class="${classes}"

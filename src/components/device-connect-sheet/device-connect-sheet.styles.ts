@@ -24,4 +24,66 @@ export const DeviceConnectSheetStyles = css`
     color: var(--brew-color-on-surface-variant);
     line-height: 1.5;
   }
+
+  .live-panel {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--brew-color-surface-container);
+    border: 1px solid var(--brew-color-outline-variant);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .live-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .live-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .live-label {
+    font-size: 11px;
+    color: var(--brew-color-on-surface-variant);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .live-value {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--brew-color-on-surface);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .live-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .debug-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--brew-color-surface-container);
+    border: 1px solid var(--brew-color-outline-variant);
+    color: var(--brew-color-on-surface-variant);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    word-break: break-all;
+  }
+
+  .debug-error {
+    color: var(--brew-color-error);
+    margin-top: 4px;
+  }
 `;

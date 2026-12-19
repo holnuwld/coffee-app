@@ -4,6 +4,12 @@ import {
   deviceConnectSheetOpenSignal,
   openDeviceConnectSheet,
 } from "../../../shared/stores/device-connect-sheet.store";
+import {
+  felicitaConnectionStateSignal,
+  felicitaDebugSignal,
+  scaleConnectionStateSignal,
+} from "../../../shared/stores/device-connection.store";
+import { latestScaleReadingSignal } from "../../../shared/stores/telemetry.store";
 import "../brew-device-connect-sheet";
 import type { DeviceConnectSheet } from "../DeviceConnectSheet";
 
@@ -12,6 +18,10 @@ describe("brew-device-connect-sheet", () => {
 
   beforeEach(async () => {
     deviceConnectSheetOpenSignal.value = false;
+    felicitaConnectionStateSignal.value = "disconnected";
+    scaleConnectionStateSignal.value = "disconnected";
+    felicitaDebugSignal.value = null;
+    latestScaleReadingSignal.value = null;
 
     element = document.createElement("brew-device-connect-sheet") as DeviceConnectSheet;
     document.body.appendChild(element);
@@ -21,6 +31,10 @@ describe("brew-device-connect-sheet", () => {
   afterEach(() => {
     element.remove();
     deviceConnectSheetOpenSignal.value = false;
+    felicitaConnectionStateSignal.value = "disconnected";
+    scaleConnectionStateSignal.value = "disconnected";
+    felicitaDebugSignal.value = null;
+    latestScaleReadingSignal.value = null;
   });
 
   it("renders the bottom sheet closed by default", () => {
@@ -62,5 +76,46 @@ describe("brew-device-connect-sheet", () => {
 
   it("renders the device connect rows", () => {
     expect(element.shadowRoot?.querySelector("brew-device-connect-rows")).not.toBeNull();
+  });
+
+  it("renders the live panel with weight and flow when Felicita Arc is connected", async () => {
+    felicitaConnectionStateSignal.value = "connected";
+    latestScaleReadingSignal.value = {
+      timeMs: 1000,
+      weightGrams: 18.4,
+      flowRateGramsPerSecond: 2.3,
+      batteryPercent: 80,
+    };
+    await element.updateComplete;
+
+    const livePanel = element.shadowRoot?.querySelector(".live-panel");
+    expect(livePanel).not.toBeNull();
+    expect(livePanel?.getAttribute("translate")).toBe("no");
+    expect(livePanel?.textContent).toContain("18.4 g");
+    expect(livePanel?.textContent).toContain("2.3 g/s");
+    expect(livePanel?.textContent).toContain("Tare (영점)");
+    expect(livePanel?.textContent).toContain("Open Timer");
+  });
+
+  it("renders the debug box with raw hex and error details when felicitaDebugSignal is set", async () => {
+    felicitaDebugSignal.value = {
+      deviceName: "elite",
+      lastHex: "01 02 2B 30",
+      lastAscii: "..+0",
+      byteLength: 4,
+      packetCount: 3,
+      decodedCount: 0,
+      lastError: "GATT timeout",
+    };
+    await element.updateComplete;
+
+    const debugBox = element.shadowRoot?.querySelector(".debug-box");
+    expect(debugBox).not.toBeNull();
+    expect(debugBox?.getAttribute("translate")).toBe("no");
+    expect(debugBox?.textContent).toContain("Device: elite");
+    expect(debugBox?.textContent).toContain("Rx: 3 (ok: 0)");
+    expect(debugBox?.textContent).toContain("Raw (4B): 01 02 2B 30");
+    expect(debugBox?.textContent).toContain("ASCII: ..+0");
+    expect(debugBox?.textContent).toContain("Error: GATT timeout");
   });
 });

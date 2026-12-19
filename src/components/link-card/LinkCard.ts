@@ -1,6 +1,7 @@
 import { type HTMLTemplateResult, html, LitElement, nothing, SVGTemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import "../icon/brew-icon";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import { LinkCardStyles } from "./link-card.styles";
 import { OPEN_IN_NEW_ICON_SVG } from "../../shared/icons/open-in-new.svg";
 import { CHEVRON_RIGHT_ICON_SVG } from "../../shared/icons/chevron-right.svg";
@@ -47,7 +48,7 @@ export class LinkCard extends LitElement {
     return html`
       <a
         class="link-card"
-        href="${this.href}"
+        href="${resolveAppHref(this.href)}"
         target="${this.external ? "_blank" : nothing}"
         rel="${this.external ? "noopener noreferrer" : nothing}"
       >

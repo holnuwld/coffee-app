@@ -5,7 +5,9 @@ import type {
 } from "../interfaces/bookoo-ble.interface";
 
 export const FELICITA_SCALE_DEVICE_NAME_PREFIX = "FELICITA";
+export const FELICITA_SCALE_ALT_NAME_PREFIX = "Felicita";
 export const FELICITA_SCALE_SERVICE_UUID = "0000ffe0-0000-1000-8000-00805f9b34fb";
+export const FELICITA_SCALE_ALT_SERVICE_UUID = "0000fee0-0000-1000-8000-00805f9b34fb";
 export const FELICITA_SCALE_DATA_CHARACTERISTIC_UUID = "0000ffe1-0000-1000-8000-00805f9b34fb";
 
 /** Standard single-byte ASCII commands accepted by the Felicita Arc BLE serial characteristic. */
@@ -43,6 +45,31 @@ export interface IFelicitaScalePacket {
   /** Estimated battery percentage, clamped to 0–100. */
   batteryPercent: number;
 }
+
+export interface IFelicitaRawNotification {
+  deviceName: string;
+  hex: string;
+  ascii: string;
+  byteLength: number;
+  decoded: boolean;
+}
+
+const formatBytesHex = (data: DataView): string => {
+  const parts: string[] = [];
+  for (let i = 0; i < data.byteLength; i++) {
+    parts.push(data.getUint8(i).toString(16).toUpperCase().padStart(2, "0"));
+  }
+  return parts.join(" ");
+};
+
+const formatBytesAscii = (data: DataView): string => {
+  let text = "";
+  for (let i = 0; i < data.byteLength; i++) {
+    const byte = data.getUint8(i);
+    text += byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".";
+  }
+  return text;
+};
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
@@ -148,11 +175,13 @@ export class FelicitaScaleConnection {
   private readonly now: () => number;
   private readonly flowEstimator = new FlowRateEstimator();
   private device: BluetoothDevice | null = null;
+  private deviceName = "";
   private dataCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
   private state: BookooConnectionState = "disconnected";
   private timerStartMs: number | null = null;
   private elapsedOffsetMs = 0;
   private readonly readingListeners = new Set<(reading: IBookooScaleReading) => void>();
+  private readonly rawNotificationListeners = new Set<(info: IFelicitaRawNotification) => void>();
   private readonly stateListeners = new Set<(state: BookooConnectionState) => void>();
 
   constructor(bluetooth?: Bluetooth, now: () => number = () => Date.now()) {
@@ -164,9 +193,18 @@ export class FelicitaScaleConnection {
     return this.state;
   }
 
+  getDeviceName(): string {
+    return this.deviceName;
+  }
+
   onReading(listener: (reading: IBookooScaleReading) => void): () => void {
     this.readingListeners.add(listener);
     return () => this.readingListeners.delete(listener);
+  }
+
+  onRawNotification(listener: (info: IFelicitaRawNotification) => void): () => void {
+    this.rawNotificationListeners.add(listener);
+    return () => this.rawNotificationListeners.delete(listener);
   }
 
   onStateChange(listener: (state: BookooConnectionState) => void): () => void {
@@ -184,11 +222,13 @@ export class FelicitaScaleConnection {
         filters: [
           { services: [FELICITA_SCALE_SERVICE_UUID] },
           { namePrefix: FELICITA_SCALE_DEVICE_NAME_PREFIX },
+          { namePrefix: FELICITA_SCALE_ALT_NAME_PREFIX },
         ],
-        optionalServices: [FELICITA_SCALE_SERVICE_UUID],
+        optionalServices: [FELICITA_SCALE_SERVICE_UUID, FELICITA_SCALE_ALT_SERVICE_UUID],
       });
       device.addEventListener("gattserverdisconnected", this.handleGattDisconnected);
       this.device = device;
+      this.deviceName = device.name ?? "(unnamed)";
 
       const server = await device.gatt?.connect();
       if (!server) throw new Error("Felicita Arc GATT server is unavailable");
@@ -274,6 +314,16 @@ export class FelicitaScaleConnection {
     if (!data) return;
 
     const packet = decodeFelicitaStatusPacket(data);
+    if (this.rawNotificationListeners.size > 0) {
+      const info: IFelicitaRawNotification = {
+        deviceName: this.deviceName,
+        hex: formatBytesHex(data),
+        ascii: formatBytesAscii(data),
+        byteLength: data.byteLength,
+        decoded: packet !== null,
+      };
+      for (const listener of this.rawNotificationListeners) listener(info);
+    }
     if (!packet) return;
 
     const nowMs = this.now();
@@ -299,6 +349,7 @@ export class FelicitaScaleConnection {
     this.device?.removeEventListener("gattserverdisconnected", this.handleGattDisconnected);
     this.device?.gatt?.disconnect();
     this.device = null;
+    this.deviceName = "";
     this.dataCharacteristic = null;
     this.flowEstimator.reset();
     this.timerStartMs = null;

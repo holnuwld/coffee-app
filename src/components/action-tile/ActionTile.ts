@@ -1,6 +1,7 @@
 import { type HTMLTemplateResult, html, LitElement, nothing, SVGTemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import "../icon/brew-icon";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import { ActionTileStyles } from "./action-tile.styles";
 
 export type ActionTileTone = "primary" | "secondary" | "tertiary" | "neutral";
@@ -42,7 +43,7 @@ export class ActionTile extends LitElement {
     `;
 
     return this.href
-      ? html`<a class="tile ${this.tone}" href="${this.href}">${inner}</a>`
+      ? html`<a class="tile ${this.tone}" href="${resolveAppHref(this.href)}">${inner}</a>`
       : html`<button type="button" class="tile ${this.tone}" @click="${this._onClick}">
           ${inner}
         </button>`;
