@@ -281,29 +281,6 @@ export const TimerPageStyles = css`
     color: var(--brew-color-on-tertiary-container);
   }
 
-  .dose-capture-btn {
-    appearance: none;
-    width: 100%;
-    border: 1px dashed var(--brew-color-outline-variant);
-    background: var(--brew-color-surface-container-low);
-    color: var(--brew-color-on-surface-variant);
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: not-allowed;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .dose-capture-btn.ready {
-    border-style: solid;
-    border-color: #a7f3d0;
-    background: var(--brew-color-tertiary-container);
-    color: var(--brew-color-on-tertiary-container);
-    cursor: pointer;
-  }
-
   .dose-editor-bar {
     display: flex;
     align-items: center;
@@ -384,6 +361,12 @@ export const TimerPageStyles = css`
     border-color: #d0d5dd;
   }
 
+  .step-card.overtime {
+    background: #fef2f2;
+    border-color: #fecaca;
+    border-left: 4px solid #dc2626;
+  }
+
   .step-card.upcoming-alert {
     background: #111827;
     border-color: #111827;
@@ -441,6 +424,91 @@ export const TimerPageStyles = css`
   .step-card.upcoming-alert .step-badge {
     background: #d97706;
     color: #ffffff;
+  }
+
+  .step-card.overtime .step-badge {
+    background: #dc2626;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .step-card.overtime .step-sub {
+    color: #991b1b;
+  }
+
+  .seg-timeline {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .seg {
+    height: 9px;
+    border-radius: 5px;
+    background: #e5e7eb;
+    overflow: hidden;
+  }
+
+  .seg-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.2s linear, background-color 0.2s ease;
+  }
+
+  .seg-fill.done {
+    background: #059669;
+  }
+
+  .seg-fill.active {
+    background: #2563eb;
+  }
+
+  .seg-fill.alert {
+    background: #d97706;
+  }
+
+  .seg-labels {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--brew-color-outline);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .seg-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .seg-label.done {
+    color: var(--brew-color-on-surface-variant);
+  }
+
+  .seg-label.active {
+    color: #2563eb;
+  }
+
+  .seg-label.alert {
+    color: #d97706;
+  }
+
+  .step-card.upcoming-alert .seg {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .step-card.upcoming-alert .seg-label {
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  .step-card.upcoming-alert .seg-label.alert {
+    color: #fcd34d;
   }
 
   .step-sub {
@@ -527,6 +595,27 @@ export const TimerPageStyles = css`
     color: var(--brew-color-tertiary);
   }
 
+  .hud-side-val.remaining {
+    color: #2563eb;
+  }
+
+  .hud-side-val.alert {
+    color: #d97706;
+  }
+
+  .hud-side-val.overtime {
+    color: #dc2626;
+  }
+
+  .pour-time-sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--brew-color-outline);
+    font-variant-numeric: tabular-nums;
+  }
+
   .pour-progress-track {
     width: 100%;
     height: 8px;
@@ -579,7 +668,7 @@ export const TimerPageStyles = css`
 
   .pour-controls {
     display: grid;
-    grid-template-columns: 0.85fr 0.95fr 1.45fr 0.75fr;
+    grid-template-columns: 0.78fr 1.12fr 1.35fr 0.75fr;
     gap: 6px;
   }
 
@@ -607,6 +696,12 @@ export const TimerPageStyles = css`
     background: var(--brew-color-tertiary);
     border-color: var(--brew-color-tertiary);
     color: #ffffff;
+  }
+
+  .pour-ctrl-btn.dose-ready {
+    background: var(--brew-color-tertiary-container);
+    border-color: #a7f3d0;
+    color: var(--brew-color-on-tertiary-container);
   }
 
   .pour-ctrl-btn.ghost {

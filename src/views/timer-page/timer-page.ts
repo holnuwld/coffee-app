@@ -508,8 +508,21 @@ export class TimerPage extends SignalWatcher(LitElement) {
     const next = activeIdx + 1 < recipe.steps.length ? recipe.steps[activeIdx + 1] : null;
     const remaining =
       step.duration > 0 ? Math.max(0, step.time + step.duration - elapsedSec) : null;
+    const isActiveOrStopped = phase === "running" || phase === "stopped";
+    const isOvertime = isActiveOrStopped && elapsedSec >= recipe.totalTime;
+    const overtimeSec = Math.max(0, elapsedSec - recipe.totalTime);
     const isUpcomingAlert =
-      phase === "running" && next !== null && remaining !== null && remaining >= 1 && remaining <= 5;
+      phase === "running" &&
+      !isOvertime &&
+      next !== null &&
+      remaining !== null &&
+      remaining >= 1 &&
+      remaining <= 5;
+    const isBrewStarted = isActiveOrStopped || elapsedSec > 0;
+    const canApplyDose =
+      (!isActiveOrStopped || (phase === "running" && elapsedSec <= 10 && weight <= 50)) &&
+      weight >= 1.0 &&
+      weight <= 200;
 
     let stepCardClass = "step-card";
     let stepBadge = "대기";
@@ -521,33 +534,59 @@ export class TimerPage extends SignalWatcher(LitElement) {
       stepBadge = "자동 시작 대기";
       stepMain = `첫 단계: ${step.label}${step.delta > 0 ? ` (+${step.delta}g)` : ""}`;
       stepSub = "물을 부으면 자동 시작 · 또는 [시작] 버튼 누르기";
+    } else if (isOvertime) {
+      stepCardClass = "step-card overtime";
+      stepBadge = `+${this._formatMmSs(overtimeSec)}`;
+      stepMain = `${step.label}${step.delta > 0 ? ` · +${step.delta}g → ${step.target}g` : ""}`;
+      stepSub = "목표 시간 초과 · 추출을 마치면 [완료 · 저장]을 누르세요";
     } else if (isUpcomingAlert && next) {
       const nextDelta = next.delta > 0 ? ` (+${next.delta}g → ${next.target}g)` : "";
       stepCardClass = "step-card upcoming-alert";
       stepBadge = `${remaining}초 후`;
       stepMain = `다음: ${next.label}${nextDelta}`;
       stepSub = next.note;
-    } else if (phase === "running" || phase === "stopped") {
+    } else if (isActiveOrStopped) {
       stepCardClass = "step-card running";
-      if (remaining !== null) {
-        stepBadge = `남은 ${this._formatMmSs(remaining)}`;
-        stepSub = step.note;
-      } else {
-        stepBadge =
-          elapsedSec > recipe.totalTime
-            ? `+${this._formatMmSs(elapsedSec - recipe.totalTime)}`
-            : "완료 단계";
-        stepSub = "타이머 계속 진행 중 · 추출이 끝나면 [완료 · 저장]을 누르세요";
-      }
+      stepBadge = remaining !== null ? `남은 ${this._formatMmSs(remaining)}` : "완료 단계";
       stepMain = `${step.label}${step.delta > 0 ? ` · +${step.delta}g → ${step.target}g` : ""}`;
+      stepSub = step.note;
     }
+
+    const timedSteps = recipe.steps.filter((s) => s.duration > 0);
+    const totalTimedDur = timedSteps.reduce((acc, s) => acc + s.duration, 0) || 1;
+    const segments = timedSteps.map((s, idx) => {
+      const flex = ((s.duration / totalTimedDur) * 100).toFixed(2);
+      let fillPct = 0;
+      let fillCls = "";
+      let labelCls = "";
+      if (isActiveOrStopped && elapsedSec >= s.time + s.duration) {
+        fillPct = 100;
+        fillCls = "done";
+        labelCls = "done";
+      } else if (isActiveOrStopped && idx === activeIdx) {
+        fillPct = Math.min(100, Math.max(0, ((elapsedSec - s.time) / s.duration) * 100));
+        fillCls = isUpcomingAlert ? "alert" : "active";
+        labelCls = isUpcomingAlert ? "alert" : "active";
+      }
+      return { flex, fillPct, fillCls, label: s.label, labelCls };
+    });
+
+    const hudTimeLabel = isOvertime ? "초과" : "남음";
+    const hudTimeValue = isOvertime
+      ? `+${this._formatMmSs(overtimeSec)}`
+      : isActiveOrStopped
+        ? this._formatMmSs(remaining ?? 0)
+        : this._formatMmSs(step.duration);
+    const hudTimeCls = isOvertime
+      ? "overtime"
+      : isUpcomingAlert
+        ? "alert"
+        : isActiveOrStopped
+          ? "remaining"
+          : "";
 
     const pct = Math.min(100, Math.max(0, (weight / step.target) * 100));
     const reached = weight >= step.target - 0.5;
-    const canFinish = phase === "running" || elapsedSec > 0 || weight >= 1.5;
-    const showDoseCapture =
-      phase !== "running" || (phase === "running" && elapsedSec <= 10 && weight <= 50);
-    const canApplyDose = showDoseCapture && weight >= 1.0 && weight <= 200;
 
     return html`
       <div class="pour-screen">
@@ -598,24 +637,6 @@ export class TimerPage extends SignalWatcher(LitElement) {
               <span class="pour-emphasis-val">${setup?.waterTemp ?? recipe.defaultTemp}°C</span>
             </div>
           </div>
-          ${
-            showDoseCapture
-              ? html`
-                  <button
-                    type="button"
-                    class="dose-capture-btn ${canApplyDose ? "ready" : ""}"
-                    ?disabled="${!canApplyDose}"
-                    @click="${applyCurrentWeightAsDoseAndTare}"
-                  >
-                    ${
-                      canApplyDose
-                        ? `현재 ${weight.toFixed(1)}g 원두 반영 · 영점`
-                        : "원두 투입 후 [원두 반영 · 영점]"
-                    }
-                  </button>
-                `
-              : nothing
-          }
           ${
             this._editingDose
               ? html`
@@ -683,6 +704,27 @@ export class TimerPage extends SignalWatcher(LitElement) {
               <span class="step-badge">${stepBadge}</span>
             </div>
             <span class="step-sub">${stepSub}</span>
+            <div class="seg-timeline">
+              ${segments.map(
+                (seg) => html`
+                  <div class="seg" style="flex: ${seg.flex}">
+                    <div
+                      class="seg-fill ${seg.fillCls}"
+                      style="width: ${seg.fillPct.toFixed(1)}%"
+                    ></div>
+                  </div>
+                `,
+              )}
+            </div>
+            <div class="seg-labels">
+              ${segments.map(
+                (seg) => html`
+                  <div class="seg-label ${seg.labelCls}" style="flex: ${seg.flex}">
+                    ${seg.label}
+                  </div>
+                `,
+              )}
+            </div>
           </div>
 
           <div class="unified-hud" translate="no">
@@ -693,8 +735,8 @@ export class TimerPage extends SignalWatcher(LitElement) {
               </div>
               <div class="hud-side">
                 <div class="hud-side-row">
-                  <span class="hud-side-label">시간</span>
-                  <span class="hud-side-val">${this._formatMmSs(elapsedSec)}</span>
+                  <span class="hud-side-label">${hudTimeLabel}</span>
+                  <span class="hud-side-val ${hudTimeCls}">${hudTimeValue}</span>
                 </div>
                 <div class="hud-side-row">
                   <span class="hud-side-label">유량</span>
@@ -707,6 +749,18 @@ export class TimerPage extends SignalWatcher(LitElement) {
                 class="pour-progress-fill ${reached ? "done" : ""}"
                 style="width: ${pct.toFixed(1)}%"
               ></div>
+            </div>
+            <div class="pour-time-sub">
+              <span>경과 ${this._formatMmSs(elapsedSec)} / ${this._formatMmSs(recipe.totalTime)}</span>
+              <span>
+                ${
+                  isOvertime
+                    ? "완료 · 저장 대기"
+                    : next
+                      ? `다음 단계 ${this._formatMmSs(next.time)}`
+                      : `목표 ${this._formatMmSs(recipe.totalTime)}`
+                }
+              </span>
             </div>
             <div class="pour-chart-wrap">
               <div class="pour-chart-legend">
@@ -723,20 +777,33 @@ export class TimerPage extends SignalWatcher(LitElement) {
             </button>
             <button
               type="button"
-              class="pour-ctrl-btn primary"
-              ?disabled="${phase === "running"}"
-              @click="${startPourTimerManual}"
+              class="pour-ctrl-btn ${canApplyDose ? "dose-ready" : ""}"
+              ?disabled="${!canApplyDose}"
+              @click="${applyCurrentWeightAsDoseAndTare}"
             >
-              ${phase === "running" ? "진행 중" : "시작"}
+              ${canApplyDose ? `원두 ${weight.toFixed(1)}g` : "원두 영점"}
             </button>
-            <button
-              type="button"
-              class="pour-ctrl-btn ${phase === "running" ? "emerald" : "primary"}"
-              ?disabled="${!canFinish}"
-              @click="${openFinishSheet}"
-            >
-              완료 · 저장
-            </button>
+            ${
+              isBrewStarted
+                ? html`
+                    <button
+                      type="button"
+                      class="pour-ctrl-btn emerald"
+                      @click="${openFinishSheet}"
+                    >
+                      완료 · 저장
+                    </button>
+                  `
+                : html`
+                    <button
+                      type="button"
+                      class="pour-ctrl-btn primary"
+                      @click="${startPourTimerManual}"
+                    >
+                      시작
+                    </button>
+                  `
+            }
             <button type="button" class="pour-ctrl-btn ghost" @click="${resetPourSession}">
               리셋
             </button>
