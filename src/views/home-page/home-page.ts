@@ -56,7 +56,7 @@ export class HomePage extends SignalWatcher(LitElement) {
         <div class="scroll">
           <header class="header">
             <div class="title-row">
-              <span class="brand-title">Pour Studio</span>
+              <span class="brand-title">Brewing Station</span>
               <div class="header-actions">
                 <button type="button" class="btn btn-secondary" @click="${openDeviceConnectSheet}">
                   기기설정
@@ -116,7 +116,7 @@ export class HomePage extends SignalWatcher(LitElement) {
             </div>
           </header>
 
-          <main class="content">
+          <main class="recipes-section">
             <div class="section-head">
               <span class="section-title">내 레시피 (${filtered.length})</span>
               <span class="section-sub">탭해서 세팅 후 시작</span>

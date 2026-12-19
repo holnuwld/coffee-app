@@ -62,8 +62,8 @@ export default defineConfig({
       },
       manifest: {
         id: base,
-        name: "Pour Studio",
-        short_name: "Pour Studio",
+        name: "Brewing Station",
+        short_name: "Brewing Station",
         description:
           "A coffee water:coffee ratio calculator, pour-over timer, and brew method guide.",
         theme_color: "#ffffff",

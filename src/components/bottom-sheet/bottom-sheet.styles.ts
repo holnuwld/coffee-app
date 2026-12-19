@@ -23,7 +23,8 @@ export const BottomSheetStyles = css`
     border: none;
     width: 100%;
     max-width: 100%;
-    max-height: 85vh;
+    max-height: var(--sheet-max-height, 85vh);
+    overflow: var(--sheet-overflow, auto);
     box-sizing: border-box;
     background: var(--brew-color-surface-container-high);
     border-radius: 28px 28px 0 0;

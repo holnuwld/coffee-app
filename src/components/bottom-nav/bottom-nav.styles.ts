@@ -13,15 +13,19 @@ export const BottomNavStyles = css`
 
   .nav {
     display: flex;
-    background: var(--brew-color-surface-container);
-    padding: 8px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+    align-items: center;
+    background: var(--brew-color-surface);
+    border-top: 1px solid var(--brew-color-outline-variant);
+    padding: 8px 0 calc(10px + env(safe-area-inset-bottom, 0px));
   }
 
   .tab {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 4px;
     text-decoration: none;
     color: var(--brew-color-on-surface-variant);
@@ -30,23 +34,29 @@ export const BottomNavStyles = css`
 
   .icon-wrap {
     display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 32px;
+    border-radius: 16px;
     color: var(--brew-color-on-surface-variant);
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
 
   .icon-wrap.active {
     background: var(--brew-color-secondary-container);
     color: var(--brew-color-on-secondary-container);
-    border-radius: 16px;
-    padding: 4px 20px;
   }
 
   .label {
     font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
     color: var(--brew-color-on-surface-variant);
   }
 
   .label.active {
-    font-weight: 500;
+    font-weight: 600;
     color: var(--brew-color-on-surface);
   }
 
@@ -72,6 +82,8 @@ export const BottomNavStyles = css`
       height: 100%;
       padding: 28px 0;
       gap: 12px;
+      border-top: none;
+      border-right: 1px solid var(--brew-color-outline-variant);
     }
 
     .tab {

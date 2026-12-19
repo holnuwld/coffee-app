@@ -35,8 +35,8 @@ describe("home-page", () => {
     latestScaleReadingSignal.value = null;
   });
 
-  it("renders Pour Studio title, disconnected scale bar, and all 7 my recipes", () => {
-    expect(element.shadowRoot?.querySelector(".brand-title")?.textContent).toBe("Pour Studio");
+  it("renders Brewing Station title, disconnected scale bar, and all 7 my recipes", () => {
+    expect(element.shadowRoot?.querySelector(".brand-title")?.textContent).toBe("Brewing Station");
     expect(element.shadowRoot?.querySelector(".scale-name")?.textContent?.trim()).toBe(
       "저울 미연결",
     );

@@ -148,7 +148,7 @@ export const TimerPageStyles = css`
   .pour-topbar {
     background: var(--brew-color-surface);
     border-bottom: 1px solid var(--brew-color-outline-variant);
-    padding: 10px 14px;
+    padding: 14px 14px 10px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -158,6 +158,13 @@ export const TimerPageStyles = css`
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 40px;
+  }
+
+  @media (max-width: 839px) {
+    .pour-header-row {
+      padding-right: 50px;
+    }
   }
 
   .pour-icon-btn {

@@ -19,11 +19,11 @@ export const HomePageStyles = css`
     overflow: auto;
     display: flex;
     flex-direction: column;
-    padding-bottom: 24px;
+    padding-bottom: 12px;
   }
 
   .header {
-    padding: 18px 16px 12px;
+    padding: 16px 16px 10px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -34,6 +34,7 @@ export const HomePageStyles = css`
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    min-height: 40px;
   }
 
   .brand-title {
@@ -47,6 +48,12 @@ export const HomePageStyles = css`
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+
+  @media (max-width: 839px) {
+    .header-actions {
+      margin-right: 48px;
+    }
   }
 
   .scale-bar {
@@ -147,11 +154,11 @@ export const HomePageStyles = css`
     color: var(--brew-color-on-surface);
   }
 
-  .content {
+  .recipes-section {
     padding: 4px 16px 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
   .section-head {
