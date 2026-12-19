@@ -48,13 +48,16 @@ import type { IMyBrewRecipe } from "../../shared/data/my-recipes.data";
 import {
   activePourRecipeSignal,
   activePourSetupSignal,
+  effectivePourRecipeSignal,
   exitPourSession,
   openFinishSheet,
   openSetupSheetForRecipe,
+  pourActualDoseSignal,
   pourElapsedSecondsSignal,
   pourPhaseSignal,
   pourSamplesSignal,
   resetPourSession,
+  setPourActualDose,
   startPourTimerManual,
   tareAndArmPour,
 } from "../../shared/stores/pour-studio.store";
@@ -93,6 +96,8 @@ export class TimerPage extends SignalWatcher(LitElement) {
 
   @state() private _pickerOpen = false;
   @state() private _showSettingsNotice = false;
+  @state() private _editingDose = false;
+  @state() private _doseInputText = "";
 
   private _settingsNoticeTimeout: ReturnType<typeof setTimeout> | undefined;
 
@@ -472,8 +477,20 @@ export class TimerPage extends SignalWatcher(LitElement) {
     `;
   }
 
-  private _renderPourStudioHud(recipe: IMyBrewRecipe): HTMLTemplateResult {
+  private _applyDoseOverride(baseDose: number): void {
+    const parsed = Number.parseFloat(this._doseInputText);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      setPourActualDose(Math.abs(parsed - baseDose) < 0.05 ? null : parsed);
+    }
+    this._editingDose = false;
+  }
+
+  private _renderPourStudioHud(
+    recipe: IMyBrewRecipe,
+    baseRecipe: IMyBrewRecipe,
+  ): HTMLTemplateResult {
     const setup = activePourSetupSignal.value;
+    const isScaled = pourActualDoseSignal.value !== null;
     const phase = pourPhaseSignal.value;
     const elapsedSec = pourElapsedSecondsSignal.value;
     const latest = latestScaleReadingSignal.value;
@@ -553,21 +570,88 @@ export class TimerPage extends SignalWatcher(LitElement) {
             <button
               type="button"
               class="pour-setup-btn"
-              @click="${() => openSetupSheetForRecipe(recipe)}"
+              @click="${() => openSetupSheetForRecipe(baseRecipe)}"
             >
               세팅
             </button>
           </div>
           <div class="pour-dose-temp" translate="no">
-            <div class="pour-emphasis">
-              <span class="pour-emphasis-label">원두</span>
+            <button
+              type="button"
+              class="pour-emphasis pour-dose-btn ${isScaled ? "scaled" : ""}"
+              @click="${() => {
+                this._editingDose = !this._editingDose;
+                this._doseInputText = String(recipe.dose);
+              }}"
+            >
+              <span class="pour-emphasis-label">
+                ${isScaled ? "원두 · 비율 반영" : "원두 (탭 수정)"}
+              </span>
               <span class="pour-emphasis-val">${recipe.dose}g</span>
-            </div>
+            </button>
             <div class="pour-emphasis">
               <span class="pour-emphasis-label">물온도</span>
               <span class="pour-emphasis-val">${setup?.waterTemp ?? recipe.defaultTemp}°C</span>
             </div>
           </div>
+          ${
+            this._editingDose
+              ? html`
+                  <div class="dose-editor-bar" translate="no">
+                    <span class="dose-editor-label">실제 원두(g)</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="1"
+                      max="200"
+                      class="dose-editor-input"
+                      .value="${this._doseInputText}"
+                      @input="${(e: Event) => {
+                        this._doseInputText = (e.target as HTMLInputElement).value;
+                      }}"
+                      @keydown="${(e: KeyboardEvent) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          this._applyDoseOverride(baseRecipe.dose);
+                        }
+                      }}"
+                    />
+                    <button
+                      type="button"
+                      class="dose-editor-btn primary"
+                      @click="${() => this._applyDoseOverride(baseRecipe.dose)}"
+                    >
+                      적용
+                    </button>
+                    ${
+                      isScaled
+                        ? html`
+                            <button
+                              type="button"
+                              class="dose-editor-btn"
+                              @click="${() => {
+                                setPourActualDose(null);
+                                this._editingDose = false;
+                              }}"
+                            >
+                              기준(${baseRecipe.dose}g)
+                            </button>
+                          `
+                        : nothing
+                    }
+                    <button
+                      type="button"
+                      class="dose-editor-btn"
+                      @click="${() => {
+                        this._editingDose = false;
+                      }}"
+                    >
+                      닫기
+                    </button>
+                  </div>
+                `
+              : nothing
+          }
         </header>
 
         <div class="pour-content">
@@ -661,9 +745,10 @@ export class TimerPage extends SignalWatcher(LitElement) {
   }
 
   render(): HTMLTemplateResult {
-    const activePourRecipe = activePourRecipeSignal.value;
-    if (activePourRecipe) {
-      return this._renderPourStudioHud(activePourRecipe);
+    const basePourRecipe = activePourRecipeSignal.value;
+    const effectivePourRecipe = effectivePourRecipeSignal.value;
+    if (basePourRecipe && effectivePourRecipe) {
+      return this._renderPourStudioHud(effectivePourRecipe, basePourRecipe);
     }
 
     const running = timerRunningSignal.value;

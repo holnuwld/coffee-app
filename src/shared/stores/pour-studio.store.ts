@@ -1,4 +1,4 @@
-import { effect, signal } from "@lit-labs/preact-signals";
+import { computed, effect, signal } from "@lit-labs/preact-signals";
 import {
   DEFAULT_BEANS,
   DEFAULT_DRIPPERS,
@@ -10,6 +10,8 @@ import {
   type IMyBrewRecipe,
   formatGrindDisplay,
   getGrinderById,
+  isPlausibleCoffeeDose,
+  scalePourRecipeForDose,
 } from "../data/my-recipes.data";
 import { navigateTo } from "../utilities/navigation.utility";
 import { tareActiveScale } from "./device-connection.store";
@@ -70,6 +72,13 @@ export const myBrewLogsSignal = persistentSignal<IMyBrewLog[]>([], {
 // Ephemeral active brewing session state
 export const activePourRecipeSignal = signal<IMyBrewRecipe | null>(null);
 export const activePourSetupSignal = signal<IBrewSetupDraft | null>(null);
+export const pourActualDoseSignal = signal<number | null>(null);
+export const effectivePourRecipeSignal = computed<IMyBrewRecipe | null>(() => {
+  const base = activePourRecipeSignal.value;
+  if (!base) return null;
+  const actual = pourActualDoseSignal.value;
+  return actual !== null ? scalePourRecipeForDose(base, actual) : base;
+});
 export const pourPhaseSignal = signal<PourSessionPhase>("idle");
 export const pourElapsedSecondsSignal = signal(0);
 export const pourFinalWeightSignal = signal(0);
@@ -110,11 +119,49 @@ export const setLastGrindIndex = (grinderId: string, grindIndex: number): void =
 };
 
 const MAX_POUR_SAMPLES = 600;
+const PRE_TARE_WINDOW_MS = 2500;
+const MAX_PRE_TARE_SAMPLES = 30;
 
 let armedBaseWeight = 0;
 let prevWeightGrams = 0;
 let brewStartedAtMs = 0;
 let elapsedInterval: ReturnType<typeof setInterval> | null = null;
+let recentPreTareWeights: Array<{ t: number; w: number }> = [];
+
+const resolvePreTareWeight = (fallbackWeight: number): number => {
+  // Scan backwards for a settled plateau to ignore brief button-press spikes right before Tare.
+  for (let i = recentPreTareWeights.length - 1; i >= 1; i--) {
+    const a = recentPreTareWeights[i];
+    const b = recentPreTareWeights[i - 1];
+    if (a.w >= 2.0 && b.w >= 2.0 && Math.abs(a.w - b.w) <= 0.3) {
+      return a.w;
+    }
+  }
+  return fallbackWeight;
+};
+
+const maybeApplyDoseFromWeight = (weightGrams: number): void => {
+  const base = activePourRecipeSignal.peek();
+  if (!base) return;
+  if (!isPlausibleCoffeeDose(weightGrams, base.dose)) return;
+  const rounded = Number(weightGrams.toFixed(1));
+  pourActualDoseSignal.value = Math.abs(rounded - base.dose) >= 0.1 ? rounded : null;
+};
+
+export const setPourActualDose = (doseGrams: number | null): void => {
+  if (doseGrams === null || !Number.isFinite(doseGrams) || doseGrams <= 0) {
+    pourActualDoseSignal.value = null;
+    return;
+  }
+  const clamped = Math.max(1, Math.min(200, doseGrams));
+  const rounded = Number(clamped.toFixed(1));
+  const base = activePourRecipeSignal.peek();
+  if (base && Math.abs(rounded - base.dose) < 0.05) {
+    pourActualDoseSignal.value = null;
+    return;
+  }
+  pourActualDoseSignal.value = rounded;
+};
 
 const clearElapsedInterval = (): void => {
   if (elapsedInterval !== null) {
@@ -175,18 +222,32 @@ export const processScaleWeightForPour = (
 
   // Detect physical Tare on the scale (e.g. after adding coffee grounds)
   if (prev >= 2.0 && Math.abs(weightGrams) <= 0.3) {
-    if (phase === "idle") {
+    if (phase === "idle" || phase === "armed") {
+      maybeApplyDoseFromWeight(resolvePreTareWeight(prev));
+      recentPreTareWeights = [];
       pourPhaseSignal.value = "armed";
       armedBaseWeight = 0;
       return;
     }
     if (phase === "running" && pourElapsedSecondsSignal.peek() <= 3) {
+      maybeApplyDoseFromWeight(resolvePreTareWeight(prev));
+      recentPreTareWeights = [];
       clearElapsedInterval();
       pourPhaseSignal.value = "armed";
       armedBaseWeight = 0;
       pourElapsedSecondsSignal.value = 0;
       pourSamplesSignal.value = [];
       return;
+    }
+  }
+
+  if (phase !== "running" || pourElapsedSecondsSignal.peek() <= 3) {
+    if (weightGrams >= 2.0) {
+      recentPreTareWeights.push({ t: nowMs, w: weightGrams });
+      const cutoff = nowMs - PRE_TARE_WINDOW_MS;
+      recentPreTareWeights = recentPreTareWeights
+        .filter((sample) => sample.t >= cutoff)
+        .slice(-MAX_PRE_TARE_SAMPLES);
     }
   }
 
@@ -251,6 +312,8 @@ export const startPourSession = (recipe: IMyBrewRecipe, setup: IBrewSetupDraft):
   clearElapsedInterval();
   pourElapsedSecondsSignal.value = 0;
   pourFinalWeightSignal.value = 0;
+  pourActualDoseSignal.value = null;
+  recentPreTareWeights = [];
   pourSamplesSignal.value = [];
 
   const currentWeight = latestScaleReadingSignal.value?.weightGrams ?? 0;
@@ -267,10 +330,17 @@ export const startPourSession = (recipe: IMyBrewRecipe, setup: IBrewSetupDraft):
 };
 
 export const tareAndArmPour = async (): Promise<void> => {
+  if (pourPhaseSignal.peek() !== "running") {
+    const liveWeight = latestScaleReadingSignal.peek()?.weightGrams ?? prevWeightGrams;
+    const candidate =
+      recentPreTareWeights.length > 0 ? resolvePreTareWeight(liveWeight) : liveWeight;
+    maybeApplyDoseFromWeight(candidate);
+  }
   await tareActiveScale();
+  recentPreTareWeights = [];
   armedBaseWeight = 0;
   prevWeightGrams = 0;
-  if (pourPhaseSignal.value !== "running") {
+  if (pourPhaseSignal.peek() !== "running") {
     pourPhaseSignal.value = "armed";
   }
 };
@@ -279,6 +349,8 @@ export const resetPourSession = (): void => {
   clearElapsedInterval();
   pourElapsedSecondsSignal.value = 0;
   pourFinalWeightSignal.value = 0;
+  pourActualDoseSignal.value = null;
+  recentPreTareWeights = [];
   pourSamplesSignal.value = [];
   finishSheetOpenSignal.value = false;
 
@@ -301,6 +373,8 @@ export const exitPourSession = (): void => {
   pourPhaseSignal.value = "idle";
   pourElapsedSecondsSignal.value = 0;
   pourFinalWeightSignal.value = 0;
+  pourActualDoseSignal.value = null;
+  recentPreTareWeights = [];
   pourSamplesSignal.value = [];
   navigateTo("/");
 };
@@ -350,6 +424,7 @@ export const savePourBrewLog = (input: ISavePourBrewInput): IMyBrewLog | null =>
     dripper: setup.dripper,
     filter: setup.filter,
     finalWeight: input.finalWeight,
+    actualDose: pourActualDoseSignal.peek() ?? recipe.dose,
     elapsedSec: Math.max(0, Math.round(input.elapsedSec)),
     grindNext: input.grindNext,
     tags: [...input.tags],
@@ -366,6 +441,8 @@ export const savePourBrewLog = (input: ISavePourBrewInput): IMyBrewLog | null =>
   pourPhaseSignal.value = "idle";
   pourElapsedSecondsSignal.value = 0;
   pourFinalWeightSignal.value = 0;
+  pourActualDoseSignal.value = null;
+  recentPreTareWeights = [];
   pourSamplesSignal.value = [];
   navigateTo("/saved");
   return log;
@@ -400,8 +477,10 @@ export const __resetPourStudioForTests = (): void => {
   armedBaseWeight = 0;
   prevWeightGrams = 0;
   brewStartedAtMs = 0;
+  recentPreTareWeights = [];
   activePourRecipeSignal.value = null;
   activePourSetupSignal.value = null;
+  pourActualDoseSignal.value = null;
   pourPhaseSignal.value = "idle";
   pourElapsedSecondsSignal.value = 0;
   pourFinalWeightSignal.value = 0;

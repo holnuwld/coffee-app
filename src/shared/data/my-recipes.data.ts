@@ -64,6 +64,7 @@ export interface IMyBrewLog {
   dripper: string;
   filter: string;
   finalWeight: number;
+  actualDose?: number;
   elapsedSec: number;
   grindNext: GrindNextDirection;
   tags: string[];
@@ -375,3 +376,51 @@ export const formatGrindDisplay = (grinderId: string, grindIndex: number): strin
 
 export const getGrindNextOption = (direction: GrindNextDirection): IGrindNextOption =>
   GRIND_NEXT_OPTIONS.find((option) => option.id === direction) ?? GRIND_NEXT_OPTIONS[1];
+
+/**
+ * Guards auto-dose capture on Tare so taring an empty dripper/server (e.g. 200g)
+ * or tiny scale drift (<5g) is never mistaken for ground coffee.
+ */
+export const isPlausibleCoffeeDose = (weightGrams: number, recipeDoseGrams: number): boolean => {
+  if (!Number.isFinite(weightGrams) || !Number.isFinite(recipeDoseGrams) || recipeDoseGrams <= 0) {
+    return false;
+  }
+  const min = Math.max(5, recipeDoseGrams * 0.6);
+  const max = recipeDoseGrams * 1.4;
+  return weightGrams >= min && weightGrams <= max;
+};
+
+/**
+ * Scales total water and step targets/deltas proportionally to `actualDoseGrams / recipe.dose`,
+ * keeping cumulative targets and step deltas mathematically consistent.
+ */
+export const scalePourRecipeForDose = (
+  recipe: IMyBrewRecipe,
+  actualDoseGrams: number,
+): IMyBrewRecipe => {
+  const actualDose = Number(actualDoseGrams.toFixed(1));
+  if (
+    !Number.isFinite(actualDose) ||
+    actualDose <= 0 ||
+    recipe.dose <= 0 ||
+    Math.abs(actualDose - recipe.dose) < 0.05
+  ) {
+    return recipe;
+  }
+
+  const factor = actualDose / recipe.dose;
+  let prevTarget = 0;
+  const scaledSteps: IMyPourStep[] = recipe.steps.map((step) => {
+    const target = Math.round(step.target * factor);
+    const delta = step.delta > 0 ? Math.max(0, target - prevTarget) : 0;
+    prevTarget = target;
+    return { ...step, target, delta };
+  });
+
+  return {
+    ...recipe,
+    dose: actualDose,
+    water: Math.round(recipe.water * factor),
+    steps: scaledSteps,
+  };
+};

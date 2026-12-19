@@ -264,6 +264,74 @@ export const TimerPageStyles = css`
     color: var(--brew-color-on-surface);
   }
 
+  .pour-dose-btn {
+    appearance: none;
+    width: 100%;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pour-dose-btn.scaled {
+    background: var(--brew-color-tertiary-container);
+    border-color: #a7f3d0;
+  }
+
+  .pour-dose-btn.scaled .pour-emphasis-label {
+    color: var(--brew-color-on-tertiary-container);
+  }
+
+  .dose-editor-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: var(--brew-color-surface-container);
+    border: 1px solid var(--brew-color-outline-variant);
+    border-radius: 10px;
+  }
+
+  .dose-editor-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--brew-color-on-surface-variant);
+    white-space: nowrap;
+  }
+
+  .dose-editor-input {
+    width: 64px;
+    box-sizing: border-box;
+    border: 1px solid var(--brew-color-outline-variant);
+    border-radius: 7px;
+    padding: 4px 6px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--brew-color-on-surface);
+    background: var(--brew-color-surface);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dose-editor-btn {
+    appearance: none;
+    border: 1px solid var(--brew-color-outline-variant);
+    background: var(--brew-color-surface);
+    color: var(--brew-color-on-surface);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .dose-editor-btn.primary {
+    background: var(--brew-color-primary);
+    border-color: var(--brew-color-primary);
+    color: var(--brew-color-on-primary);
+  }
+
   .pour-content {
     flex: 1;
     min-height: 0;

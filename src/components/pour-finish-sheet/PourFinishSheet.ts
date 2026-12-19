@@ -13,8 +13,10 @@ import {
   activePourRecipeSignal,
   activePourSetupSignal,
   closeFinishSheet,
+  effectivePourRecipeSignal,
   exitPourSession,
   finishSheetOpenSignal,
+  pourActualDoseSignal,
   pourElapsedSecondsSignal,
   pourFinalWeightSignal,
   savePourBrewLog,
@@ -88,6 +90,8 @@ export class PourFinishSheet extends SignalWatcher(LitElement) {
     this._syncOnOpen(isOpen);
 
     const recipe = activePourRecipeSignal.value;
+    const effectiveRecipe = effectivePourRecipeSignal.value;
+    const actualDose = pourActualDoseSignal.value;
     const setup = activePourSetupSignal.value;
     const mins = Math.floor(this._editedElapsedSec / 60);
     const secs = this._editedElapsedSec % 60;
@@ -180,6 +184,9 @@ export class PourFinishSheet extends SignalWatcher(LitElement) {
                   </div>
 
                   <div class="tag-row">
+                    <span class="tag">
+                      원두 ${effectiveRecipe?.dose ?? recipe.dose}g${actualDose !== null ? " (비율 반영)" : ""}
+                    </span>
                     <span class="tag">${setup.waterTemp}°C</span>
                     <span class="tag">
                       ${getGrinderById(setup.grinderId).name}

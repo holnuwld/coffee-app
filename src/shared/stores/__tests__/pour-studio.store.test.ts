@@ -7,6 +7,8 @@ import {
   MY_RECIPES,
   ODE_SSP_STEPS,
   formatGrindDisplay,
+  isPlausibleCoffeeDose,
+  scalePourRecipeForDose,
 } from "../../data/my-recipes.data";
 import {
   __resetPourStudioForTests,
@@ -15,18 +17,21 @@ import {
   addMyDripper,
   addMyFilter,
   deletePourBrewLog,
+  effectivePourRecipeSignal,
   getLastGrindIndex,
   myBeansSignal,
   myBrewLogsSignal,
   myDrippersSignal,
   myFiltersSignal,
   openFinishSheet,
+  pourActualDoseSignal,
   pourElapsedSecondsSignal,
   pourFinalWeightSignal,
   pourPhaseSignal,
   processScaleWeightForPour,
   savePourBrewLog,
   setLastGrindIndex,
+  setPourActualDose,
   startPourSession,
   startPourTimerManual,
   updatePourBrewLog,
@@ -237,5 +242,69 @@ describe("my-recipes.data & pour-studio.store", () => {
 
     deletePourBrewLog(saved!.id);
     expect(myBrewLogsSignal.value).toHaveLength(0);
+  });
+
+  it("scales pour recipe water targets proportionally and validates plausible coffee doses", () => {
+    const lance = MY_RECIPES[0]; // 15g -> 250g (50 -> 100 -> 250)
+    expect(isPlausibleCoffeeDose(15.6, 15)).toBe(true);
+    expect(isPlausibleCoffeeDose(210, 15)).toBe(false);
+    expect(isPlausibleCoffeeDose(2.5, 15)).toBe(false);
+
+    const scaled = scalePourRecipeForDose(lance, 15.6);
+    expect(scaled.dose).toBe(15.6);
+    expect(scaled.water).toBe(260);
+    expect(scaled.steps[0].target).toBe(52);
+    expect(scaled.steps[0].delta).toBe(52);
+    expect(scaled.steps[1].target).toBe(104);
+    expect(scaled.steps[1].delta).toBe(52);
+    expect(scaled.steps[2].target).toBe(260);
+    expect(scaled.steps[2].delta).toBe(156);
+  });
+
+  it("auto-captures coffee dose on physical Tare, ignores dripper Tare, and supports manual override", () => {
+    const lance = MY_RECIPES[0];
+    startPourSession(lance, {
+      bean: "에티오피아 워시드",
+      waterTemp: 94,
+      grinderId: "ode1-ssp",
+      grindIndex: 18,
+      dripper: "하리오 네오",
+      filter: "T-90",
+    });
+
+    // Taring a heavy dripper (220g -> 0g) must NOT be treated as coffee dose
+    processScaleWeightForPour(220.0, 0.0, 1000);
+    processScaleWeightForPour(220.0, 0.0, 1200);
+    processScaleWeightForPour(0.0, 0.0, 1400);
+    expect(pourActualDoseSignal.value).toBeNull();
+    expect(effectivePourRecipeSignal.value?.water).toBe(250);
+
+    // Adding 15.6g coffee and pressing physical Tare scales targets to 260g
+    processScaleWeightForPour(15.6, 0.0, 2000);
+    processScaleWeightForPour(15.6, 0.0, 2200);
+    processScaleWeightForPour(0.0, 0.0, 2500);
+    expect(pourActualDoseSignal.value).toBe(15.6);
+    expect(effectivePourRecipeSignal.value?.water).toBe(260);
+    expect(effectivePourRecipeSignal.value?.steps[0].target).toBe(52);
+    expect(pourPhaseSignal.value).toBe("armed");
+
+    // Manual override and reset
+    setPourActualDose(16.2);
+    expect(pourActualDoseSignal.value).toBe(16.2);
+    expect(effectivePourRecipeSignal.value?.water).toBe(270);
+
+    const saved = savePourBrewLog({
+      elapsedSec: 155,
+      finalWeight: 269.5,
+      grindNext: "keep",
+      tags: [],
+      rating: 4,
+      note: "",
+    });
+    expect(saved?.actualDose).toBe(16.2);
+    expect(pourActualDoseSignal.value).toBeNull();
+
+    setPourActualDose(null);
+    expect(pourActualDoseSignal.value).toBeNull();
   });
 });

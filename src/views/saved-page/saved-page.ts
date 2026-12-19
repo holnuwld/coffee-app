@@ -98,6 +98,7 @@ export class SavedPage extends SignalWatcher(LitElement) {
 
         <div class="tag-row">
           <span class="grind-next-badge ${gNext.id}">${gNext.badge}</span>
+          ${log.actualDose !== undefined ? html`<span class="tag">원두 ${log.actualDose}g</span>` : nothing}
           <span class="tag">${log.waterTemp}°C</span>
           <span class="tag">${log.grinderName} ${log.grindDisplay}</span>
           <span class="tag">${log.dripper}</span>
