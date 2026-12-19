@@ -96,6 +96,42 @@ export const HomePageStyles = css`
     padding: 20px 20px 8px;
   }
 
+  .scale-live-bar {
+    margin: 12px 20px 0;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--brew-color-tertiary-container);
+    color: var(--brew-color-on-tertiary-container);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .scale-live-metrics {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scale-live-weight {
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .scale-live-flow {
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0.85;
+  }
+
+  .scale-live-actions {
+    display: flex;
+    gap: 8px;
+  }
+
   .secondary-actions {
     display: flex;
     gap: 12px;

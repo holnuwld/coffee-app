@@ -1,6 +1,7 @@
 /// <reference types="web-bluetooth" />
 import { describe, expect, it, vi } from "vitest";
 import {
+  FELICITA_DISCOVERY_OPTIONAL_SERVICES,
   FELICITA_RESET_TIMER_COMMAND,
   FELICITA_SCALE_ALT_NAME_PREFIX,
   FELICITA_SCALE_ALT_SERVICE_UUID,
@@ -14,6 +15,7 @@ import {
   FELICITA_TOGGLE_UNIT_COMMAND,
   FelicitaScaleConnection,
   FlowRateEstimator,
+  type IFelicitaDebugEvent,
   type IFelicitaRawNotification,
   decodeFelicitaStatusPacket,
 } from "../felicita-scale";
@@ -308,5 +310,28 @@ describe("FelicitaScaleConnection", () => {
 
     connection.disconnect();
     expect(connection.getDeviceName()).toBe("");
+  });
+
+  it("supports acceptAllDevices scan mode and emits step-by-step debug events", async () => {
+    const rig = createFakeBleRig(true);
+    const connection = new FelicitaScaleConnection(rig.bluetooth);
+    const debugEvents: IFelicitaDebugEvent[] = [];
+
+    connection.onDebugEvent((event) => debugEvents.push(event));
+
+    await connection.connect({ acceptAllDevices: true });
+
+    expect(rig.requestDevice).toHaveBeenCalledWith({
+      acceptAllDevices: true,
+      optionalServices: FELICITA_DISCOVERY_OPTIONAL_SERVICES,
+    });
+    expect(debugEvents.map((e) => e.stage)).toEqual([
+      "requestDevice",
+      "selected: FELICITA",
+      "gatt connected",
+      "notifications active (0xFFE1)",
+    ]);
+
+    connection.disconnect();
   });
 });

@@ -4,6 +4,7 @@ import { customElement } from "lit/decorators.js";
 import "../../components/action-tile/brew-action-tile";
 import "../../components/avatar/brew-avatar";
 import "../../components/bottom-nav/brew-bottom-nav";
+import "../../components/button/brew-button";
 import "../../components/empty-state/brew-empty-state";
 import "../../components/icon-button/brew-icon-button";
 import "../../components/saved-card/brew-saved-card";
@@ -18,9 +19,15 @@ import {
   streakDaysSignal,
   totalBrewsSignal,
 } from "../../shared/stores/brew.store";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import { cloudSyncStateSignal } from "../../shared/stores/cloud-sync.store";
 import { openDeviceConnectSheet } from "../../shared/stores/device-connect-sheet.store";
+import {
+  anyScaleConnectedSignal,
+  tareActiveScale,
+} from "../../shared/stores/device-connection.store";
 import { getVisibleHomeScreenSections } from "../../shared/stores/home-screen-config.store";
+import { latestScaleReadingSignal } from "../../shared/stores/telemetry.store";
 import { responsiveScreenStyles } from "../../shared/styles/responsive.styles";
 import { getAvatarColors, getInitial } from "../../shared/utilities/avatar-palette.utility";
 import { getBrewDisplayName } from "../../shared/utilities/brew-display.utility";
@@ -28,6 +35,7 @@ import { getBrewTypeIcon } from "../../shared/utilities/brew-icon.utility";
 import { isAnyCloudProviderConfigured } from "../../shared/utilities/cloud-provider-config.utility";
 import { getCloudProviderLabel } from "../../shared/utilities/cloud-provider-label.utility";
 import { formatRatio } from "../../shared/utilities/format-ratio.utility";
+import { navigateTo } from "../../shared/utilities/navigation.utility";
 import { formatRelativeDay } from "../../shared/utilities/relative-date.utility";
 import { isWebBluetoothSupported } from "../../shared/utilities/web-bluetooth.utility";
 import { HomePageStyles } from "./home-page.styles";
@@ -63,7 +71,11 @@ export class HomePage extends SignalWatcher(LitElement) {
     const relativeLower = relative.charAt(0).toLowerCase() + relative.slice(1);
 
     return html`
-      <a class="brew-again-card" data-tour="brew-again-card" href="/saved/${brew.id}">
+      <a
+        class="brew-again-card"
+        data-tour="brew-again-card"
+        href="${resolveAppHref(`/saved/${brew.id}`)}"
+      >
         <brew-avatar
           initial="${getInitial(getBrewDisplayName(brew))}"
           background="var(--brew-color-surface)"
@@ -209,7 +221,7 @@ export class HomePage extends SignalWatcher(LitElement) {
     return html`
       <div class="section-header">
         <span class="section-title">Recent brews</span>
-        <a class="see-all" href="/saved">See all</a>
+        <a class="see-all" href="${resolveAppHref("/saved")}">See all</a>
       </div>
 
       ${
@@ -240,6 +252,29 @@ export class HomePage extends SignalWatcher(LitElement) {
               </div>
             `
       }
+    `;
+  }
+
+  private _renderScaleLiveBar(): HTMLTemplateResult | typeof nothing {
+    if (!anyScaleConnectedSignal.value) return nothing;
+
+    const latest = latestScaleReadingSignal.value;
+    const weight = latest ? latest.weightGrams.toFixed(1) : "--";
+    const flow = latest ? latest.flowRateGramsPerSecond.toFixed(1) : "--";
+
+    return html`
+      <div class="scale-live-bar" translate="no">
+        <div class="scale-live-metrics">
+          <span class="scale-live-weight">${weight} g</span>
+          <span class="scale-live-flow">${flow} g/s</span>
+        </div>
+        <div class="scale-live-actions">
+          <brew-button variant="outlined" @button-click="${tareActiveScale}">Tare</brew-button>
+          <brew-button variant="filled" @button-click="${() => navigateTo("/timer")}">
+            Timer
+          </brew-button>
+        </div>
+      </div>
     `;
   }
 
@@ -308,6 +343,7 @@ export class HomePage extends SignalWatcher(LitElement) {
             </div>
           </div>
 
+          ${this._renderScaleLiveBar()}
           ${merged}
         </div>
 

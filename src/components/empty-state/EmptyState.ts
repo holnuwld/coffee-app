@@ -1,5 +1,6 @@
 import { type HTMLTemplateResult, html, LitElement, nothing } from "lit";
 import { property } from "lit/decorators.js";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import "../button/brew-button";
 import { EmptyStateStyles } from "./empty-state.styles";
 
@@ -25,7 +26,7 @@ export class EmptyState extends LitElement {
       <div class="empty-state">
         <img
           class="empty-state-image"
-          src="${this.image}"
+          src="${resolveAppHref(this.image)}"
           alt=""
           width="117"
           height="187"

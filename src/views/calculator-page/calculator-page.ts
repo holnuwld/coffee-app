@@ -85,6 +85,7 @@ import { openPostSaveSheet } from "../../shared/stores/post-save-sheet.store";
 import { openSaveDialog } from "../../shared/stores/save-dialog.store";
 import { primeTimerForSavedBrew } from "../../shared/stores/timer.store";
 import { BrewStepsViewToggleStyles } from "../../shared/styles/brew-steps-view-toggle.styles";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import { responsiveScreenStyles } from "../../shared/styles/responsive.styles";
 import { getAvatarColors, getInitial } from "../../shared/utilities/avatar-palette.utility";
 import { getBrewDisplayName } from "../../shared/utilities/brew-display.utility";
@@ -471,7 +472,7 @@ export class CalculatorPage extends SignalWatcher(LitElement) {
               ? html`
                   <div class="section-header">
                     <span class="section-title">Recent brews</span>
-                    <a class="see-all" href="/saved">See all</a>
+                    <a class="see-all" href="${resolveAppHref("/saved")}">See all</a>
                   </div>
 
                   <div class="recent-row">

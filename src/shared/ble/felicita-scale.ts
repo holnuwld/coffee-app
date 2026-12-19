@@ -9,6 +9,23 @@ export const FELICITA_SCALE_ALT_NAME_PREFIX = "Felicita";
 export const FELICITA_SCALE_SERVICE_UUID = "0000ffe0-0000-1000-8000-00805f9b34fb";
 export const FELICITA_SCALE_ALT_SERVICE_UUID = "0000fee0-0000-1000-8000-00805f9b34fb";
 export const FELICITA_SCALE_DATA_CHARACTERISTIC_UUID = "0000ffe1-0000-1000-8000-00805f9b34fb";
+export const FELICITA_DISCOVERY_OPTIONAL_SERVICES = [
+  FELICITA_SCALE_SERVICE_UUID,
+  FELICITA_SCALE_ALT_SERVICE_UUID,
+  "0000fff0-0000-1000-8000-00805f9b34fb",
+  "0000ffe5-0000-1000-8000-00805f9b34fb",
+  "0000180f-0000-1000-8000-00805f9b34fb",
+  "0000180a-0000-1000-8000-00805f9b34fb",
+];
+
+export interface IFelicitaConnectOptions {
+  acceptAllDevices?: boolean;
+}
+
+export interface IFelicitaDebugEvent {
+  stage: string;
+  services?: string[];
+}
 
 /** Standard single-byte ASCII commands accepted by the Felicita Arc BLE serial characteristic. */
 export const FELICITA_TARE_COMMAND = Uint8Array.of(0x54); // 'T'
@@ -182,6 +199,7 @@ export class FelicitaScaleConnection {
   private elapsedOffsetMs = 0;
   private readonly readingListeners = new Set<(reading: IBookooScaleReading) => void>();
   private readonly rawNotificationListeners = new Set<(info: IFelicitaRawNotification) => void>();
+  private readonly debugListeners = new Set<(event: IFelicitaDebugEvent) => void>();
   private readonly stateListeners = new Set<(state: BookooConnectionState) => void>();
 
   constructor(bluetooth?: Bluetooth, now: () => number = () => Date.now()) {
@@ -207,31 +225,56 @@ export class FelicitaScaleConnection {
     return () => this.rawNotificationListeners.delete(listener);
   }
 
+  onDebugEvent(listener: (event: IFelicitaDebugEvent) => void): () => void {
+    this.debugListeners.add(listener);
+    return () => this.debugListeners.delete(listener);
+  }
+
   onStateChange(listener: (state: BookooConnectionState) => void): () => void {
     this.stateListeners.add(listener);
     return () => this.stateListeners.delete(listener);
   }
 
-  async connect(): Promise<void> {
+  async connect(options?: IFelicitaConnectOptions): Promise<void> {
     if (this.state !== "disconnected") {
       throw new Error("Felicita Arc is already connecting or connected");
     }
     this.setState("connecting");
     try {
-      const device = await this.bluetooth.requestDevice({
-        filters: [
-          { services: [FELICITA_SCALE_SERVICE_UUID] },
-          { namePrefix: FELICITA_SCALE_DEVICE_NAME_PREFIX },
-          { namePrefix: FELICITA_SCALE_ALT_NAME_PREFIX },
-        ],
-        optionalServices: [FELICITA_SCALE_SERVICE_UUID, FELICITA_SCALE_ALT_SERVICE_UUID],
-      });
+      this.emitDebug({ stage: "requestDevice" });
+      const device = options?.acceptAllDevices
+        ? await this.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: FELICITA_DISCOVERY_OPTIONAL_SERVICES,
+          })
+        : await this.bluetooth.requestDevice({
+            filters: [
+              { services: [FELICITA_SCALE_SERVICE_UUID] },
+              { namePrefix: FELICITA_SCALE_DEVICE_NAME_PREFIX },
+              { namePrefix: FELICITA_SCALE_ALT_NAME_PREFIX },
+            ],
+            optionalServices: [FELICITA_SCALE_SERVICE_UUID, FELICITA_SCALE_ALT_SERVICE_UUID],
+          });
       device.addEventListener("gattserverdisconnected", this.handleGattDisconnected);
       this.device = device;
       this.deviceName = device.name ?? "(unnamed)";
+      this.emitDebug({ stage: `selected: ${this.deviceName}` });
 
       const server = await device.gatt?.connect();
       if (!server) throw new Error("Felicita Arc GATT server is unavailable");
+      this.emitDebug({ stage: "gatt connected" });
+
+      if (typeof server.getPrimaryServices === "function") {
+        try {
+          const services = await server.getPrimaryServices();
+          this.emitDebug({
+            stage: "services discovered",
+            services: services.map((service) => service.uuid),
+          });
+        } catch {
+          // Best-effort service enumeration for diagnostics only.
+        }
+      }
 
       const service = await server.getPrimaryService(FELICITA_SCALE_SERVICE_UUID);
       this.dataCharacteristic = await service.getCharacteristic(
@@ -243,6 +286,7 @@ export class FelicitaScaleConnection {
         this.handleScaleNotification,
       );
       await this.dataCharacteristic.startNotifications();
+      this.emitDebug({ stage: "notifications active (0xFFE1)" });
 
       this.flowEstimator.reset();
       this.timerStartMs = null;
@@ -360,5 +404,9 @@ export class FelicitaScaleConnection {
   private setState(state: BookooConnectionState): void {
     this.state = state;
     for (const listener of this.stateListeners) listener(state);
+  }
+
+  private emitDebug(event: IFelicitaDebugEvent): void {
+    for (const listener of this.debugListeners) listener(event);
   }
 }

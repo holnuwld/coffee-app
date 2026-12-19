@@ -5,6 +5,7 @@ import {
   openDeviceConnectSheet,
 } from "../../../shared/stores/device-connect-sheet.store";
 import {
+  createInitialFelicitaDebugState,
   felicitaConnectionStateSignal,
   felicitaDebugSignal,
   scaleConnectionStateSignal,
@@ -20,7 +21,7 @@ describe("brew-device-connect-sheet", () => {
     deviceConnectSheetOpenSignal.value = false;
     felicitaConnectionStateSignal.value = "disconnected";
     scaleConnectionStateSignal.value = "disconnected";
-    felicitaDebugSignal.value = null;
+    felicitaDebugSignal.value = createInitialFelicitaDebugState();
     latestScaleReadingSignal.value = null;
 
     element = document.createElement("brew-device-connect-sheet") as DeviceConnectSheet;
@@ -33,7 +34,7 @@ describe("brew-device-connect-sheet", () => {
     deviceConnectSheetOpenSignal.value = false;
     felicitaConnectionStateSignal.value = "disconnected";
     scaleConnectionStateSignal.value = "disconnected";
-    felicitaDebugSignal.value = null;
+    felicitaDebugSignal.value = createInitialFelicitaDebugState();
     latestScaleReadingSignal.value = null;
   });
 
@@ -74,8 +75,14 @@ describe("brew-device-connect-sheet", () => {
     expect(deviceConnectSheetOpenSignal.value).toBe(false);
   });
 
-  it("renders the device connect rows", () => {
+  it("renders the device connect rows and always renders the BLE debug box", () => {
     expect(element.shadowRoot?.querySelector("brew-device-connect-rows")).not.toBeNull();
+    const debugBox = element.shadowRoot?.querySelector(".debug-box");
+    expect(debugBox).not.toBeNull();
+    expect(debugBox?.getAttribute("translate")).toBe("no");
+    expect(debugBox?.textContent).toContain("BLE Debug (v2-debug)");
+    expect(debugBox?.textContent).toContain("Scan All BLE");
+    expect(debugBox?.textContent).toContain("Copy Log");
   });
 
   it("renders the live panel with weight and flow when Felicita Arc is connected", async () => {
@@ -97,15 +104,18 @@ describe("brew-device-connect-sheet", () => {
     expect(livePanel?.textContent).toContain("Open Timer");
   });
 
-  it("renders the debug box with raw hex and error details when felicitaDebugSignal is set", async () => {
+  it("renders the debug box with services, raw hex, logs, and error details", async () => {
     felicitaDebugSignal.value = {
       deviceName: "elite",
+      stage: "services discovered",
+      services: ["0000ffe0-0000-1000-8000-00805f9b34fb"],
       lastHex: "01 02 2B 30",
       lastAscii: "..+0",
       byteLength: 4,
       packetCount: 3,
       decodedCount: 0,
       lastError: "GATT timeout",
+      logs: ["requestDevice", "selected: elite"],
     };
     await element.updateComplete;
 
@@ -113,9 +123,12 @@ describe("brew-device-connect-sheet", () => {
     expect(debugBox).not.toBeNull();
     expect(debugBox?.getAttribute("translate")).toBe("no");
     expect(debugBox?.textContent).toContain("Device: elite");
+    expect(debugBox?.textContent).toContain("Stage: services discovered");
     expect(debugBox?.textContent).toContain("Rx: 3 (ok: 0)");
+    expect(debugBox?.textContent).toContain("Services: 0000ffe0-0000-1000-8000-00805f9b34fb");
     expect(debugBox?.textContent).toContain("Raw (4B): 01 02 2B 30");
     expect(debugBox?.textContent).toContain("ASCII: ..+0");
     expect(debugBox?.textContent).toContain("Error: GATT timeout");
+    expect(debugBox?.textContent).toContain("requestDevice | selected: elite");
   });
 });

@@ -1,5 +1,6 @@
 import { SignalWatcher } from "@lit-labs/preact-signals";
 import { type HTMLTemplateResult, html, LitElement, nothing } from "lit";
+import { state } from "lit/decorators.js";
 import "../bottom-sheet/brew-bottom-sheet";
 import "../button/brew-button";
 import "../device-connect-rows/brew-device-connect-rows";
@@ -9,12 +10,16 @@ import {
 } from "../../shared/stores/device-connect-sheet.store";
 import {
   anyScaleConnectedSignal,
+  connectFelicitaAllDevices,
+  felicitaConnectionStateSignal,
   felicitaDebugSignal,
   tareActiveScale,
 } from "../../shared/stores/device-connection.store";
 import { latestScaleReadingSignal } from "../../shared/stores/telemetry.store";
 import { navigateTo } from "../../shared/utilities/navigation.utility";
 import { DeviceConnectSheetStyles } from "./device-connect-sheet.styles";
+
+const BLE_DEBUG_BUILD = "v2-debug";
 
 /**
  * # Device Connect Sheet
@@ -28,9 +33,42 @@ import { DeviceConnectSheetStyles } from "./device-connect-sheet.styles";
 export class DeviceConnectSheet extends SignalWatcher(LitElement) {
   static styles = [DeviceConnectSheetStyles];
 
+  @state() private _copied = false;
+  private _copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearTimeout(this._copiedTimer);
+  }
+
   private _openTimer = (): void => {
     closeDeviceConnectSheet();
     navigateTo("/timer");
+  };
+
+  private _copyDebugLog = async (): Promise<void> => {
+    const debug = felicitaDebugSignal.value;
+    const lines = [
+      `BLE Debug (${BLE_DEBUG_BUILD}) · state: ${felicitaConnectionStateSignal.value}`,
+      `Device: ${debug.deviceName || "(none)"} · Stage: ${debug.stage}`,
+      `Rx: ${debug.packetCount} (ok: ${debug.decodedCount})`,
+      ...(debug.services.length > 0 ? [`Services: ${debug.services.join(", ")}`] : []),
+      ...(debug.lastHex
+        ? [`Raw (${debug.byteLength}B): ${debug.lastHex}`, `ASCII: ${debug.lastAscii}`]
+        : []),
+      ...(debug.lastError ? [`Error: ${debug.lastError}`] : []),
+      ...(debug.logs.length > 0 ? [`Logs: ${debug.logs.join(" | ")}`] : []),
+    ];
+    try {
+      await navigator.clipboard?.writeText(lines.join("\n"));
+      this._copied = true;
+      clearTimeout(this._copiedTimer);
+      this._copiedTimer = setTimeout(() => {
+        this._copied = false;
+      }, 2000);
+    } catch {
+      this._copied = false;
+    }
   };
 
   render(): HTMLTemplateResult {
@@ -79,26 +117,40 @@ export class DeviceConnectSheet extends SignalWatcher(LitElement) {
               `
             : nothing
         }
-        ${
-          debug
-            ? html`
-                <div class="debug-box" translate="no">
-                  <div>
-                    Device: ${debug.deviceName || "(unnamed)"} · Rx: ${debug.packetCount} (ok: ${debug.decodedCount})
-                  </div>
-                  ${
-                    debug.lastHex
-                      ? html`
-                          <div>Raw (${debug.byteLength}B): ${debug.lastHex}</div>
-                          <div>ASCII: ${debug.lastAscii}</div>
-                        `
-                      : nothing
-                  }
-                  ${debug.lastError ? html`<div class="debug-error">Error: ${debug.lastError}</div>` : nothing}
-                </div>
-              `
-            : nothing
-        }
+        <div class="debug-box" translate="no">
+          <div class="debug-header">
+            BLE Debug (${BLE_DEBUG_BUILD}) · state: ${felicitaConnectionStateSignal.value}
+          </div>
+          <div>Device: ${debug.deviceName || "(none)"} · Stage: ${debug.stage}</div>
+          <div>Rx: ${debug.packetCount} (ok: ${debug.decodedCount})</div>
+          ${
+            debug.services.length > 0
+              ? html`<div>Services: ${debug.services.join(", ")}</div>`
+              : nothing
+          }
+          ${
+            debug.lastHex
+              ? html`
+                  <div>Raw (${debug.byteLength}B): ${debug.lastHex}</div>
+                  <div>ASCII: ${debug.lastAscii}</div>
+                `
+              : nothing
+          }
+          ${debug.lastError ? html`<div class="debug-error">Error: ${debug.lastError}</div>` : nothing}
+          ${
+            debug.logs.length > 0
+              ? html`<div class="debug-logs">${debug.logs.join(" | ")}</div>`
+              : nothing
+          }
+          <div class="debug-actions">
+            <brew-button variant="text" @button-click="${connectFelicitaAllDevices}">
+              Scan All BLE
+            </brew-button>
+            <brew-button variant="text" @button-click="${this._copyDebugLog}">
+              ${this._copied ? "Copied!" : "Copy Log"}
+            </brew-button>
+          </div>
+        </div>
       </brew-bottom-sheet>
     `;
   }

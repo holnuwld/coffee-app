@@ -1,5 +1,6 @@
 import { type HTMLTemplateResult, html, LitElement } from "lit";
 import { property } from "lit/decorators.js";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import "../button/brew-button";
 import { TimerControlsStyles } from "./timer-controls.styles";
 
@@ -42,7 +43,8 @@ export class TimerControls extends LitElement {
               `
             : html`
                 <p class="hint">
-                  No saved brews yet — <a href="/calculate">save a ratio</a> to brew from it here.
+                  No saved brews yet —
+                  <a href="${resolveAppHref("/calculate")}">save a ratio</a> to brew from it here.
                 </p>
               `
         }

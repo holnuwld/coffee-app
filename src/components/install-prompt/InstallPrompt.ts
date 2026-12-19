@@ -1,5 +1,6 @@
 import { SignalWatcher } from "@lit-labs/preact-signals";
 import { type HTMLTemplateResult, html, LitElement } from "lit";
+import { resolveAppHref } from "../../shared/configuration/base-path";
 import {
   canShowInstallPromptSignal,
   dismissInstallPrompt,
@@ -46,16 +47,26 @@ export class InstallPrompt extends SignalWatcher(LitElement) {
         </div>
 
         <div class="previews">
-          <img class="preview" src="/screenshots/home.png" alt="BrewMe home screen" />
           <img
             class="preview"
-            src="/screenshots/calculator.png"
+            src="${resolveAppHref("/screenshots/home.png")}"
+            alt="BrewMe home screen"
+          />
+          <img
+            class="preview"
+            src="${resolveAppHref("/screenshots/calculator.png")}"
             alt="BrewMe ratio calculator screen"
           />
         </div>
 
         <div class="identity">
-          <img class="app-icon" src="/icons/icon-192x192.png" alt="" width="56" height="56" />
+          <img
+            class="app-icon"
+            src="${resolveAppHref("/icons/icon-192x192.png")}"
+            alt=""
+            width="56"
+            height="56"
+          />
           <div class="identity-text">
             <div class="app-name">BrewMe</div>
             <div class="app-url">brewme.app</div>
