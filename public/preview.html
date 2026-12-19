@@ -1132,6 +1132,113 @@
       padding: 8px 10px;
       word-break: break-all;
     }
+
+    .finish-summary-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .finish-stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .finish-stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .finish-stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .grind-next-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .grind-next-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .grind-next-btn.selected {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .grind-next-btn.selected[data-gnext="finer"],
+    .grind-next-btn.selected[data-egnext="finer"] {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+    }
+
+    .grind-next-btn.selected[data-gnext="keep"],
+    .grind-next-btn.selected[data-egnext="keep"] {
+      background: var(--emerald);
+      border-color: var(--emerald);
+    }
+
+    .grind-next-btn.selected[data-gnext="coarser"],
+    .grind-next-btn.selected[data-egnext="coarser"] {
+      background: var(--amber);
+      border-color: var(--amber);
+    }
+
+    .grind-next-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .grind-next-badge.finer {
+      background: #EFF6FF;
+      color: #1D4ED8;
+    }
+
+    .grind-next-badge.keep {
+      background: var(--emerald-bg);
+      color: #065F46;
+    }
+
+    .grind-next-badge.coarser {
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+    }
+
+    .taste-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
   </style>
 </head>
 <body>
@@ -1307,6 +1414,14 @@
       const DEFAULT_DRIPPERS = ["하리오 네오", "V60", "스위치", "베이비O"];
       const DEFAULT_FILTERS = ["T-90", "언필터", "칼리터155", "시바리스트", "하이플럭스155"];
       const TEMP_PRESETS = [88, 90, 92, 93, 94, 96];
+      const GRIND_NEXT_OPTIONS = [
+        { id: "finer", label: "← 다음엔 가늘게", badge: "다음: 가늘게" },
+        { id: "keep", label: "✓ 분쇄도 유지", badge: "분쇄도 유지" },
+        { id: "coarser", label: "다음엔 굵게 →", badge: "다음: 굵게" },
+      ];
+      const TASTE_TAGS = ["단맛 좋음", "클린함", "산미 화사", "밸런스", "조금 연함", "조금 씀/떫음"];
+
+      const getGrindNextOption = (id) => GRIND_NEXT_OPTIONS.find((o) => o.id === id) || GRIND_NEXT_OPTIONS[1];
 
       const ETC_GROUPS = [
         { title: "V60 Classic (기존 영문 5종)", items: ["Scott Rao · Spin to Win", "James Hoffmann · Turning the Heat Up", "Tetsu Kasuya · The 4:6 Method", "Intelligentsia Coffee", "Hario Recommended"] },
@@ -1349,6 +1464,7 @@
         scaleMode: "none", // "none" | "ble" | "sim"
         scaleName: "",
         weightGrams: 0,
+        prevWeightGrams: 0,
         flowRate: 0,
         batteryPercent: null,
         bleError: "",
@@ -1381,6 +1497,8 @@
         samples: [],
 
         finishRating: 4,
+        finishGrindNext: "keep",
+        finishTags: [],
         finishNote: "",
       };
 
@@ -1429,9 +1547,36 @@
       };
 
       const onLiveWeight = (weight, battery = null) => {
+        const prev = state.prevWeightGrams;
         state.weightGrams = weight;
         state.flowRate = pushFlowSample(weight);
         if (battery !== null) state.batteryPercent = battery;
+
+        // Detect physical Tare on Felicita Arc (e.g. after dosing beans onto scale)
+        if (state.tab === "brew" && prev >= 2.0 && Math.abs(weight) <= 0.3) {
+          if (state.brewPhase === "idle") {
+            state.brewPhase = "armed";
+            state.armedBaseWeight = 0;
+            state.prevWeightGrams = weight;
+            render();
+            return;
+          }
+          if (state.brewPhase === "running" && state.elapsedSec <= 3) {
+            if (state.elapsedTimer) {
+              clearInterval(state.elapsedTimer);
+              state.elapsedTimer = null;
+            }
+            state.brewPhase = "armed";
+            state.armedBaseWeight = 0;
+            state.elapsedSec = 0;
+            state.samples = [];
+            state.prevWeightGrams = weight;
+            render();
+            return;
+          }
+        }
+
+        state.prevWeightGrams = weight;
 
         if (state.tab === "brew" && state.brewPhase === "armed") {
           const delta = weight - state.armedBaseWeight;
@@ -1510,6 +1655,7 @@
         state.bleDevice = null;
         state.bleChar = null;
         state.weightGrams = 0;
+        state.prevWeightGrams = 0;
         state.flowRate = 0;
         state.batteryPercent = null;
         state.flowSamples = [];
@@ -1521,9 +1667,14 @@
         state.scaleMode = "sim";
         state.scaleName = "시뮬";
         state.weightGrams = 0;
+        state.prevWeightGrams = 0;
         state.flowRate = 0;
         state.batteryPercent = 92;
         state.flowSamples = [];
+        if (state.tab === "brew" && state.brewPhase === "idle") {
+          state.brewPhase = "armed";
+          state.armedBaseWeight = 0;
+        }
         if (state.simTimer) clearInterval(state.simTimer);
         state.simTimer = setInterval(() => {
           if (state.simPouring) {
@@ -1562,11 +1713,14 @@
           }
           state.armedBaseWeight = 0;
           state.weightGrams = 0;
+          state.prevWeightGrams = 0;
         } else if (state.scaleMode === "sim") {
           state.weightGrams = 0;
+          state.prevWeightGrams = 0;
           state.armedBaseWeight = 0;
         } else {
           state.armedBaseWeight = state.weightGrams;
+          state.prevWeightGrams = state.weightGrams;
         }
         state.flowRate = 0;
 
@@ -1595,7 +1749,12 @@
           clearInterval(state.elapsedTimer);
           state.elapsedTimer = null;
         }
-        state.brewPhase = "idle";
+        if (Math.abs(state.weightGrams) <= 0.5) {
+          state.brewPhase = "armed";
+          state.armedBaseWeight = state.weightGrams;
+        } else {
+          state.brewPhase = "idle";
+        }
         state.elapsedSec = 0;
         state.samples = [];
         state.simPouring = false;
@@ -1882,7 +2041,7 @@
 
           <div class="controls-row">
             <button class="btn btn-secondary" id="btnHudTare">${state.brewPhase === "armed" ? "영점 완료" : "영점 (Tare)"}</button>
-            <button class="btn ${state.brewPhase === "running" ? "btn-emerald" : "btn-primary"}" id="btnHudFinish" ${state.brewPhase === "idle" && state.elapsedSec === 0 ? "disabled" : ""}>종료 · 저장</button>
+            <button class="btn ${state.brewPhase === "running" ? "btn-emerald" : "btn-primary"}" id="btnHudFinish" ${state.brewPhase === "running" || state.elapsedSec > 0 || state.weightGrams >= 1.5 ? "" : "disabled"}>종료 · 저장</button>
             <button class="btn btn-ghost" id="btnHudReset">리셋</button>
           </div>
 
@@ -1910,6 +2069,10 @@
         document.getElementById("btnHudFinish")?.addEventListener("click", openFinishSheet);
         document.getElementById("btnSimPour")?.addEventListener("click", (e) => {
           state.simPouring = !state.simPouring;
+          if (state.simPouring && state.brewPhase === "idle") {
+            state.brewPhase = "armed";
+            state.armedBaseWeight = state.weightGrams;
+          }
           const btn = e.currentTarget;
           btn.classList.toggle("btn-emerald", state.simPouring);
           btn.classList.toggle("btn-primary", !state.simPouring);
@@ -1940,6 +2103,7 @@
         const elF = document.getElementById("hudFlow");
         const elCh = document.getElementById("hudChart");
         const elTl = document.getElementById("hudTimeline");
+        const elFinish = document.getElementById("btnHudFinish");
 
         if (elCard) elCard.className = stepView.cls;
         if (elMain) elMain.textContent = stepView.main;
@@ -1953,6 +2117,9 @@
         }
         if (elE) elE.textContent = fmtTime(state.elapsedSec);
         if (elF) elF.textContent = `${Math.max(0, state.flowRate).toFixed(1)} g/s`;
+        if (elFinish) {
+          elFinish.disabled = !(state.brewPhase === "running" || state.elapsedSec > 0 || state.weightGrams >= 1.5);
+        }
         if (elCh) elCh.innerHTML = buildChartSvg(state.activeRecipe, state.samples);
         if (elTl) {
           elTl.innerHTML = state.activeRecipe.steps.map((s, idx) => {
@@ -1994,16 +2161,19 @@
           </div>
           ${state.brews.map((b) => {
             const editing = state.editingReviewId === b.id;
+            const gNext = b.grindNext ? getGrindNextOption(b.grindNext) : null;
+            const tags = Array.isArray(b.tags) ? b.tags : [];
             return `
               <div class="saved-card">
                 <div class="saved-top">
                   <div>
                     <div class="saved-title">${esc(b.recipeTitle)}</div>
-                    <div style="font-size:12px;color:var(--ink-secondary);margin-top:2px;">${esc(b.bean)} · ${b.finalWeight.toFixed(1)}g · ${fmtTime(b.elapsedSec)}</div>
+                    <div style="font-size:13px;font-weight:700;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums;">${fmtTime(b.elapsedSec)} · ${b.finalWeight.toFixed(1)}g <span style="font-weight:500;color:var(--ink-secondary);">· ${esc(b.bean)}</span></div>
                   </div>
                   <span class="saved-date">${esc(b.dateLabel)}</span>
                 </div>
                 <div class="tag-row">
+                  ${gNext ? `<span class="grind-next-badge ${esc(gNext.id)}">${esc(gNext.badge)}</span>` : ""}
                   ${b.waterTemp ? `<span class="tag">${b.waterTemp}°C</span>` : ""}
                   <span class="tag">${esc(b.grinderName)} ${esc(b.grindDisplay)}</span>
                   <span class="tag">${esc(b.dripper)}</span>
@@ -2012,6 +2182,14 @@
                 ${
                   editing
                     ? `<div class="field-group" style="margin-top:4px;">
+                        <span class="field-label" style="font-size:12px;">다음 분쇄도</span>
+                        <div class="grind-next-row" data-edit-gnext="${b.id}">
+                          ${GRIND_NEXT_OPTIONS.map((o) => `<button type="button" class="grind-next-btn ${(b.grindNext || "keep") === o.id ? "selected" : ""}" data-egnext="${o.id}">${esc(o.label)}</button>`).join("")}
+                        </div>
+                        <span class="field-label" style="font-size:12px;">간단 맛 태그</span>
+                        <div class="pill-grid" data-edit-tags="${b.id}">
+                          ${TASTE_TAGS.map((t) => `<button type="button" class="pill-option ${tags.includes(t) ? "selected" : ""}" data-etag="${esc(t)}">${esc(t)}</button>`).join("")}
+                        </div>
                         <div class="star-picker" data-edit-stars="${b.id}">
                           ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star-btn ${n <= b.rating ? "filled" : ""}" data-star="${n}">★</button>`).join("")}
                         </div>
@@ -2021,11 +2199,12 @@
                           <button class="btn btn-primary btn-sm" data-save-review="${b.id}">저장</button>
                         </div>
                       </div>`
-                    : `${b.note ? `<div class="review-text">${esc(b.note)}</div>` : ""}
+                    : `${tags.length > 0 ? `<div class="tag-row">${tags.map((t) => `<span class="taste-tag">${esc(t)}</span>`).join("")}</div>` : ""}
+                       ${b.note ? `<div class="review-text">${esc(b.note)}</div>` : ""}
                        <div class="saved-footer">
                          ${renderStars(b.rating)}
                          <div style="display:flex;gap:6px;">
-                           <button class="btn btn-secondary btn-sm" data-edit-review="${b.id}">${b.note ? "후기 수정" : "후기 남기기"}</button>
+                           <button class="btn btn-secondary btn-sm" data-edit-review="${b.id}">${b.note || tags.length > 0 ? "후기 수정" : "후기 남기기"}</button>
                            <button class="btn btn-danger-soft btn-sm" data-delete-brew="${b.id}">삭제</button>
                          </div>
                        </div>`
@@ -2047,12 +2226,44 @@
             render();
           });
         });
+        content.querySelectorAll("[data-edit-gnext]").forEach((wrap) => {
+          const id = wrap.dataset.editGnext;
+          wrap.querySelectorAll("[data-egnext]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const target = state.brews.find((x) => x.id === id);
+              const textarea = document.getElementById(`editNote_${id}`);
+              if (target) {
+                if (textarea) target.note = textarea.value;
+                target.grindNext = btn.dataset.egnext;
+                render();
+              }
+            });
+          });
+        });
+        content.querySelectorAll("[data-edit-tags]").forEach((wrap) => {
+          const id = wrap.dataset.editTags;
+          wrap.querySelectorAll("[data-etag]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const target = state.brews.find((x) => x.id === id);
+              const textarea = document.getElementById(`editNote_${id}`);
+              if (target) {
+                if (textarea) target.note = textarea.value;
+                const tag = btn.dataset.etag;
+                const curr = Array.isArray(target.tags) ? target.tags : [];
+                target.tags = curr.includes(tag) ? curr.filter((t) => t !== tag) : [...curr, tag];
+                render();
+              }
+            });
+          });
+        });
         content.querySelectorAll("[data-edit-stars]").forEach((wrap) => {
           const id = wrap.dataset.editStars;
           wrap.querySelectorAll("[data-star]").forEach((btn) => {
             btn.addEventListener("click", () => {
               const target = state.brews.find((x) => x.id === id);
+              const textarea = document.getElementById(`editNote_${id}`);
               if (target) {
+                if (textarea) target.note = textarea.value;
                 target.rating = Number(btn.dataset.star);
                 render();
               }
@@ -2330,6 +2541,8 @@
         state.simPouring = false;
         state.brewPhase = "stopped";
         state.finishRating = 4;
+        state.finishGrindNext = "keep";
+        state.finishTags = [];
         state.finishNote = "";
         renderFinishSheet();
         document.getElementById("finishScrim").classList.add("open");
@@ -2351,16 +2564,37 @@
           <div class="sheet-header">
             <div>
               <div class="sheet-title">추출 완료 · 기록 저장</div>
-              <div class="sheet-sub">${esc(r.title)} · ${state.weightGrams.toFixed(1)}g · ${fmtTime(state.elapsedSec)}</div>
+              <div class="sheet-sub">${esc(r.title)} · ${esc(s.bean)}</div>
             </div>
             <button class="icon-btn" id="btnCloseFinish" aria-label="닫기">×</button>
           </div>
+          <div class="finish-summary-strip" translate="no">
+            <div class="finish-stat">
+              <span class="finish-stat-label">추출 시간</span>
+              <span class="finish-stat-val">${fmtTime(state.elapsedSec)}</span>
+            </div>
+            <div class="finish-stat">
+              <span class="finish-stat-label">추출 무게</span>
+              <span class="finish-stat-val">${state.weightGrams.toFixed(1)} g</span>
+            </div>
+          </div>
           <div class="tag-row">
-            <span class="tag">${esc(s.bean)}</span>
             <span class="tag">${s.waterTemp}°C</span>
             <span class="tag">${esc(grinder.name)} ${esc(grindDisplay)}</span>
             <span class="tag">${esc(s.dripper)}</span>
             <span class="tag">${esc(s.filter)}</span>
+          </div>
+          <div class="field-group">
+            <span class="field-label">다음 분쇄도 조정</span>
+            <div class="grind-next-row">
+              ${GRIND_NEXT_OPTIONS.map((o) => `<button type="button" class="grind-next-btn ${state.finishGrindNext === o.id ? "selected" : ""}" data-gnext="${o.id}">${esc(o.label)}</button>`).join("")}
+            </div>
+          </div>
+          <div class="field-group">
+            <span class="field-label">간단 맛 태그</span>
+            <div class="pill-grid">
+              ${TASTE_TAGS.map((t) => `<button type="button" class="pill-option ${state.finishTags.includes(t) ? "selected" : ""}" data-ftag="${esc(t)}">${esc(t)}</button>`).join("")}
+            </div>
           </div>
           <div class="field-group">
             <span class="field-label">만족도</span>
@@ -2369,7 +2603,7 @@
             </div>
           </div>
           <div class="field-group">
-            <span class="field-label">간단 후기</span>
+            <span class="field-label">한 줄 후기</span>
             <textarea class="textarea-input" id="inputFinishNote" placeholder="예: 산미 화사하고 클린함. 다음엔 1클릭 가늘게">${esc(state.finishNote)}</textarea>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:8px;">
@@ -2383,6 +2617,23 @@
           resetBrewTimer();
           state.tab = "home";
           render();
+        });
+        sheet.querySelectorAll("[data-gnext]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.finishNote = document.getElementById("inputFinishNote").value;
+            state.finishGrindNext = btn.dataset.gnext;
+            renderFinishSheet();
+          });
+        });
+        sheet.querySelectorAll("[data-ftag]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.finishNote = document.getElementById("inputFinishNote").value;
+            const tag = btn.dataset.ftag;
+            state.finishTags = state.finishTags.includes(tag)
+              ? state.finishTags.filter((t) => t !== tag)
+              : [...state.finishTags, tag];
+            renderFinishSheet();
+          });
         });
         sheet.querySelectorAll("[data-fstar]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -2406,6 +2657,8 @@
             filter: s.filter,
             finalWeight: state.weightGrams,
             elapsedSec: state.elapsedSec,
+            grindNext: state.finishGrindNext,
+            tags: [...state.finishTags],
             rating: state.finishRating,
             note,
             dateLabel,
