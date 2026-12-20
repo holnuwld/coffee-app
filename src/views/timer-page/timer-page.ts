@@ -576,20 +576,6 @@ export class TimerPage extends SignalWatcher(LitElement) {
       return { flex, fillPct, fillCls, label: s.label, labelCls };
     });
 
-    const hudTimeLabel = isOvertime ? "초과" : "남음";
-    const hudTimeValue = isOvertime
-      ? `+${this._formatMmSs(overtimeSec)}`
-      : isActiveOrStopped
-        ? this._formatMmSs(remaining ?? 0)
-        : this._formatMmSs(step.duration);
-    const hudTimeCls = isOvertime
-      ? "overtime"
-      : isUpcomingAlert
-        ? "alert"
-        : isActiveOrStopped
-          ? "remaining"
-          : "";
-
     const pct = Math.min(100, Math.max(0, (weight / step.target) * 100));
     const reached = weight >= step.target - 0.5;
 
@@ -606,15 +592,21 @@ export class TimerPage extends SignalWatcher(LitElement) {
               ←
             </button>
             <span class="pour-header-title">${recipe.title}</span>
-            <button
-              type="button"
-              class="pour-ble-pill ${connected ? "connected" : ""}"
-              translate="no"
-              @click="${() => (connected ? disconnectFelicitaScale() : connectFelicitaScale())}"
-            >
-              <span class="pour-dot"></span>
-              <span>${connected ? scaleName : "연결"}</span>
-            </button>
+            ${
+              connected
+                ? html`
+                    <button
+                      type="button"
+                      class="pour-ble-pill connected"
+                      translate="no"
+                      @click="${disconnectFelicitaScale}"
+                    >
+                      <span class="pour-dot"></span>
+                      <span>${scaleName}</span>
+                    </button>
+                  `
+                : nothing
+            }
             <button
               type="button"
               class="pour-setup-btn"
@@ -623,6 +615,23 @@ export class TimerPage extends SignalWatcher(LitElement) {
               세팅
             </button>
           </div>
+          ${
+            !connected
+              ? html`
+                  <button
+                    type="button"
+                    class="scale-alert-banner"
+                    @click="${connectFelicitaScale}"
+                  >
+                    <span class="scale-alert-left">
+                      <span class="scale-alert-dot"></span>
+                      <span>저울 미연결</span>
+                    </span>
+                    <span class="scale-alert-cta">탭하여 연결</span>
+                  </button>
+                `
+              : nothing
+          }
           <div class="pour-dose-temp" translate="no">
             <button
               type="button"
@@ -738,14 +747,11 @@ export class TimerPage extends SignalWatcher(LitElement) {
                 <span class="hud-weight">${weight.toFixed(1)}</span>
                 <span class="hud-target">/ ${step.target}g</span>
               </div>
-              <div class="hud-side">
-                <div class="hud-side-row">
-                  <span class="hud-side-label">${hudTimeLabel}</span>
-                  <span class="hud-side-val ${hudTimeCls}">${hudTimeValue}</span>
-                </div>
-                <div class="hud-side-row">
-                  <span class="hud-side-label">유량</span>
-                  <span class="hud-side-val flow">${flow.toFixed(1)} g/s</span>
+              <div class="hud-flow-block">
+                <span class="hud-flow-label">유량</span>
+                <div class="hud-flow-value-row">
+                  <span class="hud-flow-val">${flow.toFixed(1)}</span>
+                  <span class="hud-flow-unit">g/s</span>
                 </div>
               </div>
             </div>

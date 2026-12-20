@@ -235,6 +235,66 @@ export const TimerPageStyles = css`
     cursor: pointer;
   }
 
+  .scale-alert-banner {
+    appearance: none;
+    width: 100%;
+    border: none;
+    background: #dc2626;
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(220, 38, 38, 0.28);
+  }
+
+  .scale-alert-banner:active {
+    background: #b91c1c;
+  }
+
+  .scale-alert-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .scale-alert-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fee2e2;
+    box-shadow: 0 0 0 0 rgba(254, 226, 226, 0.85);
+    animation: scale-alert-dot-pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes scale-alert-dot-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(254, 226, 226, 0.8);
+    }
+    50% {
+      box-shadow: 0 0 0 6px rgba(254, 226, 226, 0);
+    }
+  }
+
+  .scale-alert-cta {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
   .pour-dose-temp {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -400,9 +460,9 @@ export const TimerPageStyles = css`
   }
 
   .step-badge {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 800;
-    padding: 2px 8px;
+    padding: 3px 10px;
     border-radius: 999px;
     background: var(--brew-color-surface-container);
     color: var(--brew-color-on-surface-variant);
@@ -570,47 +630,39 @@ export const TimerPageStyles = css`
     color: var(--brew-color-on-surface);
   }
 
-  .hud-side {
+  .hud-flow-block {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 4px;
+    gap: 2px;
     flex-shrink: 0;
     white-space: nowrap;
   }
 
-  .hud-side-row {
+  .hud-flow-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--brew-color-on-surface-variant);
+  }
+
+  .hud-flow-value-row {
     display: flex;
     align-items: baseline;
-    gap: 5px;
+    gap: 3px;
   }
 
-  .hud-side-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--brew-color-outline);
-  }
-
-  .hud-side-val {
-    font-size: 17px;
+  .hud-flow-val {
+    font-size: clamp(24px, 6.8vw, 29px);
     font-weight: 800;
-    color: var(--brew-color-on-surface);
-  }
-
-  .hud-side-val.flow {
+    letter-spacing: -0.03em;
+    line-height: 0.98;
     color: var(--brew-color-tertiary);
   }
 
-  .hud-side-val.remaining {
-    color: #2563eb;
-  }
-
-  .hud-side-val.alert {
-    color: #d97706;
-  }
-
-  .hud-side-val.overtime {
-    color: #dc2626;
+  .hud-flow-unit {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--brew-color-tertiary);
   }
 
   .pour-time-sub {

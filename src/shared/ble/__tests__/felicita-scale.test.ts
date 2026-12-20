@@ -189,9 +189,9 @@ describe("decodeFelicitaStatusPacket", () => {
 
 describe("FlowRateEstimator", () => {
   it("computes smoothed g/s from weight changes over time and resets cleanly", () => {
-    const estimator = new FlowRateEstimator(600);
+    const estimator = new FlowRateEstimator(1500);
     expect(estimator.push(0, 0)).toBe(0);
-    expect(estimator.push(20, 0.5)).toBe(0); // below 50ms minimum delta
+    expect(estimator.push(20, 0.1)).toBe(0); // below 50ms minimum delta
     expect(estimator.push(200, 1.0)).toBe(5);
     expect(estimator.push(400, 2.0)).toBe(5);
     expect(estimator.push(1000, 5.0)).toBe(5);
@@ -200,8 +200,39 @@ describe("FlowRateEstimator", () => {
     expect(estimator.push(1100, 5.0)).toBe(0);
   });
 
+  it("damps a single noisy packet spike smoothly across the 1.5s regression window", () => {
+    const estimator = new FlowRateEstimator(1500);
+    let lastRate = 0;
+    for (let t = 0; t <= 1200; t += 100) {
+      lastRate = estimator.push(t, (t / 1000) * 5.0);
+    }
+    expect(lastRate).toBe(5);
+
+    // One transient +1.5g wobble should move smoothed flow rate gently, not spike wildly
+    const spikedRate = estimator.push(1300, 6.5 + 1.5);
+    expect(spikedRate).toBeGreaterThan(5);
+    expect(spikedRate).toBeLessThan(6.5);
+  });
+
+  it("returns quickly toward 0 g/s once pouring stops", () => {
+    const estimator = new FlowRateEstimator(1500);
+    for (let t = 0; t <= 1500; t += 100) {
+      estimator.push(t, (t / 1000) * 5.0);
+    }
+    // Weight stays flat at 7.5g after pouring stops
+    estimator.push(1600, 7.5);
+    estimator.push(1700, 7.5);
+    estimator.push(1800, 7.5);
+    const firstZeroDecay = estimator.push(1900, 7.5);
+    const secondZeroDecay = estimator.push(2000, 7.5);
+    const thirdZeroDecay = estimator.push(2100, 7.5);
+    expect(firstZeroDecay).toBeLessThan(2.5);
+    expect(secondZeroDecay).toBeLessThan(firstZeroDecay);
+    expect(thirdZeroDecay).toBeLessThan(0.5);
+  });
+
   it("resets history on sudden tare drops so immediate pouring reports positive flow", () => {
-    const estimator = new FlowRateEstimator(600);
+    const estimator = new FlowRateEstimator(1500);
     expect(estimator.push(0, 15.2)).toBe(0);
     expect(estimator.push(200, 15.2)).toBe(0);
     // Sudden tare drop resets sliding window instead of computing negative flow
@@ -211,7 +242,7 @@ describe("FlowRateEstimator", () => {
   });
 
   it("resets history on dripper lift and place-back spikes", () => {
-    const estimator = new FlowRateEstimator(600);
+    const estimator = new FlowRateEstimator(1500);
     expect(estimator.push(0, 0.0)).toBe(0);
     expect(estimator.push(200, 0.0)).toBe(0);
     // Lifting dripper drops weight sharply

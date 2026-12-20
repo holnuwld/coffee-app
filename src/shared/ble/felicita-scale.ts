@@ -47,8 +47,14 @@ const MIN_BATTERY_RAW = 129;
 const MAX_BATTERY_RAW = 158;
 const GRAMS_PER_OUNCE = 28.349523125;
 
-const FLOW_WINDOW_MS = 600;
+const FLOW_WINDOW_MS = 1500;
 const MIN_FLOW_DT_MS = 50;
+const FLOW_EMA_ALPHA = 0.35;
+const FLOW_STOP_WINDOW_MS = 400;
+const FLOW_STOP_MIN_SPAN_MS = 350;
+const FLOW_STOP_DELTA_G = 0.15;
+const FLOW_STOP_DECAY_ALPHA = 0.65;
+const FLOW_ZERO_SNAP_GPS = 0.15;
 
 const unitDecoder = new TextDecoder();
 
@@ -147,19 +153,24 @@ interface IWeightSample {
 }
 
 /**
- * Estimates smoothed flow rate (g/s) over a short sliding window because the Felicita Arc
- * notification frame only reports weight, unit, and battery (not onboard flow rate).
+ * Estimates smoothed flow rate (g/s) using ordinary least-squares linear regression
+ * over a 1.5s sliding window plus EMA smoothing, because the Felicita Arc notification
+ * frame only reports weight, unit, and battery (not onboard flow rate).
  */
 export class FlowRateEstimator {
   private readonly samples: IWeightSample[] = [];
   private readonly windowMs: number;
+  private readonly emaAlpha: number;
+  private smoothedRate: number | null = null;
 
-  constructor(windowMs = FLOW_WINDOW_MS) {
+  constructor(windowMs = FLOW_WINDOW_MS, emaAlpha = FLOW_EMA_ALPHA) {
     this.windowMs = windowMs;
+    this.emaAlpha = emaAlpha;
   }
 
   reset(): void {
     this.samples.length = 0;
+    this.smoothedRate = null;
   }
 
   push(timestampMs: number, weightGrams: number): number {
@@ -176,6 +187,7 @@ export class FlowRateEstimator {
         (stepDelta >= 15.0 && stepRateGps > 30)
       ) {
         this.samples.length = 0;
+        this.smoothedRate = null;
       }
     }
 
@@ -193,8 +205,47 @@ export class FlowRateEstimator {
     const dtMs = last.timestampMs - first.timestampMs;
     if (dtMs < MIN_FLOW_DT_MS) return 0;
 
-    const rate = ((last.weightGrams - first.weightGrams) / dtMs) * 1000;
-    return round2(rate);
+    // Quick zero-return when pouring stops instead of waiting out the full 1.5s regression window.
+    const stopCutoff = timestampMs - FLOW_STOP_WINDOW_MS;
+    const recentFirst = this.samples.find((sample) => sample.timestampMs >= stopCutoff);
+    if (
+      recentFirst &&
+      timestampMs - recentFirst.timestampMs >= FLOW_STOP_MIN_SPAN_MS &&
+      Math.abs(last.weightGrams - recentFirst.weightGrams) < FLOW_STOP_DELTA_G
+    ) {
+      this.smoothedRate =
+        this.smoothedRate === null ? 0 : this.smoothedRate * (1 - FLOW_STOP_DECAY_ALPHA);
+      if (Math.abs(this.smoothedRate) < FLOW_ZERO_SNAP_GPS) {
+        this.smoothedRate = 0;
+      }
+      return round2(this.smoothedRate);
+    }
+
+    // Ordinary least-squares slope across all samples in the window suppresses single-packet spikes.
+    const n = this.samples.length;
+    const t0 = first.timestampMs;
+    let sumT = 0;
+    let sumW = 0;
+    for (let i = 0; i < n; i++) {
+      sumT += (this.samples[i].timestampMs - t0) / 1000;
+      sumW += this.samples[i].weightGrams;
+    }
+    const meanT = sumT / n;
+    const meanW = sumW / n;
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < n; i++) {
+      const dt = (this.samples[i].timestampMs - t0) / 1000 - meanT;
+      num += dt * (this.samples[i].weightGrams - meanW);
+      den += dt * dt;
+    }
+    const rawRate = den > 0 ? num / den : 0;
+
+    this.smoothedRate =
+      this.smoothedRate === null
+        ? rawRate
+        : this.emaAlpha * rawRate + (1 - this.emaAlpha) * this.smoothedRate;
+    return round2(this.smoothedRate);
   }
 }
 
