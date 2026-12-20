@@ -1,6 +1,6 @@
-# Contributing to BrewMe
+# Contributing to Brewing Station
 
-Thank you for your interest in contributing to BrewMe! BrewMe is an open-source coffee water:coffee ratio calculator, timer, and brewing guide built with **Lit Element**, **TypeScript**, and **Vite**.
+Thank you for your interest in contributing to **Brewing Station**! Brewing Station is a pour-over coffee brewing PWA with **Felicita Arc** Web Bluetooth scale integration, built on MIT-licensed `quincarter/brew-me-app-lit` using **Lit Element**, **TypeScript**, and **Vite**.
 
 Whether you are fixing a bug, adding a new brew guide, improving accessibility, or proposing a new feature, your contributions are very welcome.
 
@@ -18,8 +18,8 @@ Whether you are fixing a bug, adding a new brew guide, improving accessibility, 
 1. **Fork & Clone the Repository**
 
    ```bash
-   git clone https://github.com/your-username/brew-me-app-lit.git
-   cd brew-me-app-lit
+   git clone https://github.com/holnuwld/coffee-app.git
+   cd coffee-app
    ```
 
 2. **Install Dependencies**
@@ -38,7 +38,7 @@ Whether you are fixing a bug, adding a new brew guide, improving accessibility, 
 
 ## 📜 Development Commands
 
-BrewMe uses fast, modern tooling for linting, formatting, building, and testing:
+Brewing Station uses fast, modern tooling for linting, formatting, building, and testing:
 
 | Command               | Description                                                                             |
 | --------------------- | --------------------------------------------------------------------------------------- |
@@ -50,7 +50,6 @@ BrewMe uses fast, modern tooling for linting, formatting, building, and testing:
 | `npm run fmt`         | Formats code files using `oxfmt`.                                                       |
 | `npm run fmt:check`   | Checks if code formatting complies with `oxfmt`.                                        |
 | `npm test`            | Runs the Vitest test suite with coverage report.                                        |
-| `npm run screenshots` | Uses Playwright to automatically capture and update screenshots in `./screenshots/`.    |
 
 > [!IMPORTANT]
 > Always run `npm run build`, `npm run lint`, and `npm test` before creating a pull request. The build step will fail if any TypeScript type errors exist.

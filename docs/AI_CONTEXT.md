@@ -1,53 +1,79 @@
-# BrewMe Architectural & Implementation Context
+# Brewing Station Architectural & Implementation Context
 
 > [!NOTE]
-> This document contains deep architectural, technical, and historical background on the BrewMe Lit rebuild. It is maintained to provide comprehensive context for AI assistants, subagents, and contributors exploring system design.
+> This document summarizes the architecture and design conventions of **Brewing Station**, a personalized pour-over coffee PWA customized from the MIT-licensed [`quincarter/brew-me-app-lit`](https://github.com/quincarter/brew-me-app-lit) codebase with **Felicita Arc** Web Bluetooth scale integration.
 
-## Origin & Design Concept
+## Origin & Core Architecture
 
-The UI/behavior spec originated from a Claude Design canvas prototype (`BrewMe Redesign.dc.html`) built with `@material/web` components. This codebase re-implements that specification as hand-written, standard Lit components following conventions adapted from `app-shell-starter`:
+Built on standard Lit 3 Web Components, strict TypeScript, Vite, and Preact Signals:
 
 - **Component Architecture**: Reusable components live in `src/components/<name>/` as three distinct files:
   - PascalCase class file (`Thing.ts`)
   - kebab-case custom element registration file (`brew-thing.ts`) guarding `customElements.define`
   - `thing.styles.ts` file exporting `ThingStyles` as a `css` tagged template
-  - Documented components also contain a local `README.md`.
 - **Views**: Views live in `src/views/<name>/` as a single `@customElement`-decorated file plus a sibling `.styles.ts` file, lazy-loaded per route.
-- **State Management**: App state lives in small, framework-agnostic signal stores under `src/shared/stores/`, using `@lit-labs/preact-signals`.
-  - **Saved Brews**: Persisted to IndexedDB via the `persistentSignal` helper pattern. `savedBrewsSignal` starts empty, and the day streak is a real `computed()` over each saved ratio's `createdAt` timestamp.
-  - **Calculator & Timer**: Intentionally ephemeral signals reset on reload.
-- **Routing**: Powered by `@lit-labs/router`, configured in `src/app-shell.ts` with lazy-imported view modules matching the starter's `enter`/`render` contract.
-- **Theming**: Uses CSS custom properties on `:root` / `[data-theme="dark"]` in `src/index.css`, driven by `detectColorScheme` (`shared/utilities/detect-color-scheme.utility.ts`, called pre-render from `app-shell.ts`) and `brew-theme-toggle` (`shared/stores/theme.store.ts`).
-- **Brew Guides**: Detail screens list curated YouTube walkthroughs above the YouTube search prompt. Videos are lazy: `brew-video-card` renders a poster image until clicked, then swaps in a `youtube-nocookie.com` iframe. Each brewer has its own video list (`shared/data/brew-content.data.ts`). A generic `guide-detail-page` (`/more/guide/:id`) is driven entirely by `BREW_GUIDE` - adding a new brewer (e.g., Hario Switch or Clever Dripper) requires only data entry. `IBrewGuideItem` supports `externalLinks` to external resources like Roastopedia.
-- **AeroPress Recipes**: The AeroPress guide links to a WAC Recipes screen (`/more/aeropress-recipes`) containing World AeroPress Championship podium recipes (2014–2025) transcribed into structured data (`shared/data/aeropress-recipes.data.ts`).
-- **Responsive Layout**: Full-bleed phone layout with bottom navigation bar below `840px`. At `840px` and up (`EXPANDED_BREAKPOINT_PX`), `brew-bottom-nav` transforms into a fixed left rail (`88px`), screen content centers in a `640px` column, and sheets convert to modal dialogs.
-- **Progressive Web App (PWA)**: Built using `vite-plugin-pwa`:
-  - **Icons & Splash**: Custom icon set in `public/icons/` drives manifest and favicons. iOS startup splash images are generated in `public/splash/`.
-  - **Offline Capability**: Workbox precaches the app shell with `navigateFallback: "/index.html"`. Google Fonts are runtime cached.
-  - **SPA Fallback**: `public/_redirects` rewrites all paths to `/index.html` with HTTP 200 for Netlify deployment.
-  - **Custom Install Prompt**: `brew-install-prompt` (`src/components/install-prompt/`) captures `beforeinstallprompt` via `install-prompt.store.ts`.
-  - **Update Prompt**: `registerType: "prompt"` triggers `brew-update-prompt` when a new service worker is waiting.
-- **Shared Controlled Form**: `brew-ratio-form` (`src/components/ratio-form/`) is shared between the Calculator view and Saved Ratio Detail view for consistent inputs.
-- **Custom Brew Types**: `brew-type-picker` (`src/components/type-picker/`) allows adding custom brew types via `addCustomBrewType` (`shared/stores/brew-types.store.ts`) saved to IndexedDB.
-- **Settings & Data Management**: Settings view (`/more/settings`) manages custom brew types, dark mode switch, manual app refresh, and clearing stored data behind confirmation logic.
+- **State Management**: App state lives in framework-agnostic signal stores under `src/shared/stores/`, using `@lit-labs/preact-signals`.
+  - **Persistent Data**: Backed by IndexedDB via `idb` and `persistentSignal` (saved brews, brew logs, custom beans/drippers/filters, per-grinder last-grind settings).
+  - **Ephemeral State**: Live scale readings, timer state, and calculator inputs reset on reload.
+- **Routing**: Powered by `@lit-labs/router`, configured in `src/app-shell.ts` with `withBase(...)` for GitHub Pages subpath hosting (`/coffee-app/`).
+- **Theming**: CSS custom properties on `:root` / `[data-theme="dark"]` in `src/index.css`, driven by `detectColorScheme` (`src/shared/utilities/detect-color-scheme.utility.ts`) and `brew-theme-toggle` (`src/shared/stores/theme.store.ts`). Default design direction is a clean white-tone Pour Studio layout.
+- **Responsive Layout**: Full-bleed mobile layout with bottom navigation below `840px` (`EXPANDED_BREAKPOINT_PX`). At `840px` and wider, `brew-bottom-nav` switches to a fixed left rail (`88px`), content centers cleanly, and sheets adapt to modal dialogs.
 
-## Simplifications vs. `app-shell-starter`
+## Primary Navigation & Brewing Station Flows
 
-BrewMe targets a focused set of user flows without multi-tenant navigation, RBAC, or micro-frontend modules. Consequently, heavy `ViewMixin`, `NavigationContext`, and `MfeLoader` abstractions are omitted in favor of simple `routeParams` props passed directly into lazy-loaded views.
+Bottom navigation exposes 4 tabs:
+
+1. **홈 (`/`)** (`src/views/home-page/`):
+   - Displays the 12 active pour-over recipes from `src/shared/data/my-recipes.data.ts` with dripper filter chips (`전체`, `V60`, `Orea`, `네오`, `UFO`, `오리가미`, `플랫바텀`).
+   - Legacy upstream recipe/content data is archived under `src/shared/data/etc/`.
+   - Tapping a recipe opens `brew-pour-setup-sheet` (`src/components/pour-setup-sheet/`) to pick beans, water temperature, grinder/grind size (remembered per grinder), dripper, and filter before entering the brewing HUD.
+2. **기록 (`/saved`)** (`src/views/saved-page/`):
+   - Lists saved brew logs (`IMyBrewLog`) with inline editing for grind direction, taste tags, rating, elapsed time, and notes, alongside legacy saved ratios.
+3. **계산기 (`/calculate`)** (`src/views/calculator-page/`):
+   - Pour-over and espresso ratio calculators localized into natural Korean specialty-coffee terminology (`src/shared/utilities/brew-type-label.utility.ts`).
+4. **Settings (`/more`)** (`src/views/more-page/`):
+   - Streamlined settings screen showing local IndexedDB storage summary, JSON export/import backup (`src/shared/utilities/export-data.utility.ts`), and 1-tap **`최신 버전으로 업데이트`** (`refreshApp()`).
+
+### Real-Time Brewing HUD (`/timer`) (`src/views/timer-page/`)
+
+- Managed by `src/shared/stores/pour-studio.store.ts`.
+- Supports **auto-start on water pour** and manual **`시작 ↔ 완료 · 저장`** toggle, plus explicit **`원두 영점`** ratio scaling (`scalePourRecipeForDose`) so water targets adjust proportionally to actual coffee dose.
+- **Segmented phase timeline** with 5-second pre-step countdown alert, continuous overtime timer with red **`+MM:SS`** badge, high-contrast blue current weight vs. 2/3-size dark target weight, real-time SVG weight & flow curve, and upfront pouring notes inside the step timeline.
+- Uses `.peek()` inside BLE `effect()` handlers to avoid `@preact/signals-core` cycle errors.
+- On completion, captures the frozen elapsed time & weight snapshot and opens `brew-pour-finish-sheet` (`src/components/pour-finish-sheet/`).
+
+## Web Bluetooth Scale Stack
+
+- **`src/shared/ble/felicita-scale.ts`**: Felicita Arc Web Bluetooth driver (`0xFFE0` / `0xFFE1`, 18-byte packet decoder, 600ms sliding-window flow rate, ASCII commands `T`/`R`/`S`/`C`/`D`/`U`, `FELICITA`/`Felicita` discovery prefix filter with `Scan All BLE` debug fallback).
+- **`src/shared/ble/bookoo-scale.ts` / `bookoo-monitor.ts`**: Retained upstream Bookoo BLE drivers.
+- **`src/shared/stores/device-connection.store.ts`**: Manages connection state, live telemetry signals, and silent `navigator.bluetooth.getDevices()` auto-reconnect with a `watchAdvertisements` fallback on app launch and foreground return (initialized from `src/app-shell.ts`).
+
+## PWA, Updates & Deployment
+
+- **Icons & Manifest**: Custom black-and-white `Brewing Station` icon set in `public/icons/` (`vite.config.ts` with `vite-plugin-pwa`).
+- **Offline & Updates**: Workbox precaches the app shell. `src/shared/utilities/register-service-worker.utility.ts` checks for updates on foreground `visibilitychange` and provides `refreshApp()` to clear Cache Storage and unregister stale service workers **without** deleting IndexedDB user data.
+- **Hosting**: Deployed automatically on `main` push via `.github/workflows/deploy-pages.yml` (`VITE_BASE=/coffee-app/`, copying `dist/index.html` to `dist/404.html` and adding `.nojekyll`) to `https://holnuwld.github.io/coffee-app/`.
+- **Design Previews**: Standalone comparison/layout previews live at `public/preview.html` and `public/hud-preview.html`.
 
 ## File & Directory Layout
 
-```
+```text
 src/
-  app-shell.ts / app-shell.styles.ts   – Root element, router setup, viewport shell
+  app-shell.ts / app-shell.styles.ts   – Root element, router setup, global sheets & auto-reconnect init
   index.css                            – Design tokens (light/dark) & global base styles
   components/                          – Reusable Lit components (3-file structure)
-  views/                               – Application screens / routes
+    pour-setup-sheet/                  – Pre-brew bean/temp/grinder/dripper/filter sheet
+    pour-finish-sheet/                 – Post-brew log & review sheet
+    device-connect-sheet/              – Bluetooth scale discovery & debug sheet
+  views/                               – Lazy-loaded route screens (home, timer, saved, calculator, more)
   shared/
+    ble/                               – Felicita Arc & Bookoo Web Bluetooth drivers
     configuration/                     – Route declarations & base path helpers
-    stores/                            – Preact Signal stores (brew, brew-types, calculator, timer, etc.)
-    data/                              – Static data (brew guide, WAC recipes)
+    stores/                            – Preact Signal stores (pour-studio, device-connection, brew, timer, etc.)
+    data/
+      my-recipes.data.ts               – 12 active Brewing Station recipes, grinders, defaults & scaling helpers
+      etc/                             – Archived upstream brew guides & legacy recipe data
     interfaces/                        – TypeScript interfaces & types (prefixed with `I`)
     styles/                            – Shared responsive breakpoint constants
-    utilities/                         – Helper functions and matching Vitest unit tests
+    utilities/                         – Helper functions (SW update, backup/export, labels) & unit tests
 ```

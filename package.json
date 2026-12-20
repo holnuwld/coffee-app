@@ -1,6 +1,8 @@
 {
   "name": "brew-me-app-lit",
   "version": "3.0.0",
+  "description": "Brewing Station — Felicita Arc 블루투스 저울 연동 핸드드립 커피 브루잉 PWA",
+  "homepage": "https://holnuwld.github.io/coffee-app/",
   "private": true,
   "type": "module",
   "scripts": {
