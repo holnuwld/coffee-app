@@ -216,7 +216,6 @@ describe("FelicitaScaleConnection", () => {
 
     expect(rig.requestDevice).toHaveBeenCalledWith({
       filters: [
-        { services: [FELICITA_SCALE_SERVICE_UUID] },
         { namePrefix: FELICITA_SCALE_DEVICE_NAME_PREFIX },
         { namePrefix: FELICITA_SCALE_ALT_NAME_PREFIX },
       ],
@@ -333,5 +332,52 @@ describe("FelicitaScaleConnection", () => {
     ]);
 
     connection.disconnect();
+  });
+
+  it("autoReconnects silently to a remembered FELICITA device and ignores non-Felicita devices", async () => {
+    const rig = createFakeBleRig(true);
+    const felicitaDevice = await (rig.requestDevice as () => Promise<BluetoothDevice>)();
+    const otherDevice = { name: "elite", gatt: { connect: vi.fn() } } as unknown as BluetoothDevice;
+    const bluetooth = {
+      requestDevice: rig.requestDevice,
+      getDevices: vi.fn().mockResolvedValue([otherDevice, felicitaDevice]),
+    } as unknown as Bluetooth;
+
+    const connection = new FelicitaScaleConnection(bluetooth);
+    const ok = await connection.autoReconnect();
+
+    expect(ok).toBe(true);
+    expect(connection.getState()).toBe("connected");
+    expect(connection.getDeviceName()).toBe("FELICITA");
+    connection.disconnect();
+  });
+
+  it("returns false cleanly when getDevices is unavailable or no Felicita device is reachable", async () => {
+    const rig = createFakeBleRig(true);
+    const noGetDevices = new FelicitaScaleConnection(rig.bluetooth);
+    expect(await noGetDevices.autoReconnect()).toBe(false);
+    expect(noGetDevices.getState()).toBe("disconnected");
+
+    const emptyBluetooth = {
+      requestDevice: rig.requestDevice,
+      getDevices: vi.fn().mockResolvedValue([{ name: "elite" }]),
+    } as unknown as Bluetooth;
+    const emptyConn = new FelicitaScaleConnection(emptyBluetooth);
+    expect(await emptyConn.autoReconnect()).toBe(false);
+    expect(emptyConn.getState()).toBe("disconnected");
+
+    const offlineDevice = {
+      name: "FELICITA",
+      gatt: { connect: vi.fn().mockRejectedValue(new Error("offline")), disconnect: vi.fn() },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as BluetoothDevice;
+    const offlineBluetooth = {
+      requestDevice: rig.requestDevice,
+      getDevices: vi.fn().mockResolvedValue([offlineDevice]),
+    } as unknown as Bluetooth;
+    const offlineConn = new FelicitaScaleConnection(offlineBluetooth);
+    expect(await offlineConn.autoReconnect()).toBe(false);
+    expect(offlineConn.getState()).toBe("disconnected");
   });
 });

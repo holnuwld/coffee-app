@@ -103,6 +103,8 @@ let monitorConnection: BookooMonitorConnection | null = null;
  */
 let scaleCancelRequested = false;
 let felicitaCancelRequested = false;
+let felicitaManuallyDisconnected = false;
+let felicitaAutoReconnectInitialized = false;
 let monitorCancelRequested = false;
 
 /** Constructed lazily (not at module load) so this store stays inert on unsupported browsers and in tests. */
@@ -230,6 +232,7 @@ export const disconnectScale = async (): Promise<void> => {
 const connectFelicitaWithOptions = async (acceptAllDevices: boolean): Promise<void> => {
   if (!isWebBluetoothSupported()) return;
   felicitaCancelRequested = false;
+  felicitaManuallyDisconnected = false;
   try {
     await getFelicitaConnection().connect(acceptAllDevices ? { acceptAllDevices: true } : undefined);
   } catch (error) {
@@ -254,7 +257,32 @@ export const connectFelicitaAllDevices = async (): Promise<void> => {
   await connectFelicitaWithOptions(true);
 };
 
+export const autoReconnectFelicitaScale = async (): Promise<boolean> => {
+  if (
+    !isWebBluetoothSupported() ||
+    felicitaManuallyDisconnected ||
+    anyScaleConnectedSignal.value ||
+    felicitaConnectionStateSignal.value !== "disconnected"
+  ) {
+    return false;
+  }
+  felicitaCancelRequested = false;
+  return getFelicitaConnection().autoReconnect();
+};
+
+export const initFelicitaAutoReconnect = (): void => {
+  if (felicitaAutoReconnectInitialized || typeof document === "undefined") return;
+  felicitaAutoReconnectInitialized = true;
+  void autoReconnectFelicitaScale();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      void autoReconnectFelicitaScale();
+    }
+  });
+};
+
 export const disconnectFelicitaScale = async (): Promise<void> => {
+  felicitaManuallyDisconnected = true;
   if (felicitaConnectionStateSignal.value === "connecting") felicitaCancelRequested = true;
   felicitaConnection?.disconnect();
 };

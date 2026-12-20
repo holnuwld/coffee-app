@@ -25,6 +25,7 @@ import "./components/tour-overlay/brew-tour-overlay";
 import "./components/update-prompt/brew-update-prompt";
 import { withBase } from "./shared/configuration/base-path";
 import { routes } from "./shared/configuration/routes";
+import { initFelicitaAutoReconnect } from "./shared/stores/device-connection.store";
 import { initInstallPromptListener } from "./shared/stores/install-prompt.store";
 import { importWithRetry } from "./shared/utilities/import-with-retry.utility";
 import { registerServiceWorker } from "./shared/utilities/register-service-worker.utility";
@@ -57,6 +58,7 @@ if (typeof window !== "undefined") {
 // so the event is never missed while `brew-install-prompt` isn't mounted yet.
 initInstallPromptListener();
 registerServiceWorker();
+initFelicitaAutoReconnect();
 
 /**
  * Root element: wires up the router (lazy-loading each screen's module on

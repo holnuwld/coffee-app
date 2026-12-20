@@ -249,53 +249,117 @@ export class FelicitaScaleConnection {
           })
         : await this.bluetooth.requestDevice({
             filters: [
-              { services: [FELICITA_SCALE_SERVICE_UUID] },
               { namePrefix: FELICITA_SCALE_DEVICE_NAME_PREFIX },
               { namePrefix: FELICITA_SCALE_ALT_NAME_PREFIX },
             ],
             optionalServices: [FELICITA_SCALE_SERVICE_UUID, FELICITA_SCALE_ALT_SERVICE_UUID],
           });
-      device.addEventListener("gattserverdisconnected", this.handleGattDisconnected);
-      this.device = device;
-      this.deviceName = device.name ?? "(unnamed)";
-      this.emitDebug({ stage: `selected: ${this.deviceName}` });
-
-      const server = await device.gatt?.connect();
-      if (!server) throw new Error("Felicita Arc GATT server is unavailable");
-      this.emitDebug({ stage: "gatt connected" });
-
-      if (typeof server.getPrimaryServices === "function") {
-        try {
-          const services = await server.getPrimaryServices();
-          this.emitDebug({
-            stage: "services discovered",
-            services: services.map((service) => service.uuid),
-          });
-        } catch {
-          // Best-effort service enumeration for diagnostics only.
-        }
-      }
-
-      const service = await server.getPrimaryService(FELICITA_SCALE_SERVICE_UUID);
-      this.dataCharacteristic = await service.getCharacteristic(
-        FELICITA_SCALE_DATA_CHARACTERISTIC_UUID,
-      );
-
-      this.dataCharacteristic.addEventListener(
-        "characteristicvaluechanged",
-        this.handleScaleNotification,
-      );
-      await this.dataCharacteristic.startNotifications();
-      this.emitDebug({ stage: "notifications active (0xFFE1)" });
-
-      this.flowEstimator.reset();
-      this.timerStartMs = null;
-      this.elapsedOffsetMs = 0;
-      this.setState("connected");
+      await this.attachDevice(device, false);
     } catch (error) {
       this.teardown();
       throw error;
     }
+  }
+
+  /**
+   * Silently reconnects to a previously paired Felicita Arc returned by
+   * `navigator.bluetooth.getDevices()` (requires Chrome's persistent Web Bluetooth
+   * permissions flag on Android). Never throws; returns `true` when connected.
+   */
+  async autoReconnect(): Promise<boolean> {
+    if (this.state !== "disconnected") return false;
+    if (typeof this.bluetooth.getDevices !== "function") return false;
+
+    try {
+      const devices = await this.bluetooth.getDevices();
+      const match = devices.find(
+        (d) => typeof d.name === "string" && d.name.toLowerCase().startsWith("felicita"),
+      );
+      if (!match) return false;
+
+      this.setState("connecting");
+      this.emitDebug({ stage: `autoReconnect: ${match.name ?? "(unnamed)"}` });
+      await this.attachDevice(match, true);
+      return true;
+    } catch {
+      this.teardown();
+      this.emitDebug({ stage: "autoReconnect unavailable" });
+      return false;
+    }
+  }
+
+  private async attachDevice(device: BluetoothDevice, useWatchFallback: boolean): Promise<void> {
+    device.addEventListener("gattserverdisconnected", this.handleGattDisconnected);
+    this.device = device;
+    this.deviceName = device.name ?? "(unnamed)";
+    this.emitDebug({ stage: `selected: ${this.deviceName}` });
+
+    let server: BluetoothRemoteGATTServer | undefined;
+    try {
+      server = await device.gatt?.connect();
+    } catch (error) {
+      if (!useWatchFallback || typeof device.watchAdvertisements !== "function") {
+        throw error;
+      }
+      await this.waitForAdvertisement(device, 2500);
+      server = await device.gatt?.connect();
+    }
+    if (!server) throw new Error("Felicita Arc GATT server is unavailable");
+    this.emitDebug({ stage: "gatt connected" });
+
+    if (typeof server.getPrimaryServices === "function") {
+      try {
+        const services = await server.getPrimaryServices();
+        this.emitDebug({
+          stage: "services discovered",
+          services: services.map((service) => service.uuid),
+        });
+      } catch {
+        // Best-effort service enumeration for diagnostics only.
+      }
+    }
+
+    const service = await server.getPrimaryService(FELICITA_SCALE_SERVICE_UUID);
+    this.dataCharacteristic = await service.getCharacteristic(
+      FELICITA_SCALE_DATA_CHARACTERISTIC_UUID,
+    );
+
+    this.dataCharacteristic.addEventListener(
+      "characteristicvaluechanged",
+      this.handleScaleNotification,
+    );
+    await this.dataCharacteristic.startNotifications();
+    this.emitDebug({ stage: "notifications active (0xFFE1)" });
+
+    this.flowEstimator.reset();
+    this.timerStartMs = null;
+    this.elapsedOffsetMs = 0;
+    this.setState("connected");
+  }
+
+  private waitForAdvertisement(device: BluetoothDevice, timeoutMs: number): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => {
+        device.removeEventListener("advertisementreceived", onAdv);
+        controller.abort();
+        reject(new Error("Felicita Arc advertisement timed out"));
+      }, timeoutMs);
+
+      const onAdv = (): void => {
+        clearTimeout(timer);
+        device.removeEventListener("advertisementreceived", onAdv);
+        controller.abort();
+        resolve();
+      };
+
+      device.addEventListener("advertisementreceived", onAdv);
+      device.watchAdvertisements({ signal: controller.signal }).catch((err) => {
+        clearTimeout(timer);
+        device.removeEventListener("advertisementreceived", onAdv);
+        reject(err);
+      });
+    });
   }
 
   disconnect(): void {
