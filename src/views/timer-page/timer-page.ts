@@ -529,7 +529,12 @@ export class TimerPage extends SignalWatcher(LitElement) {
     let stepMain = `${step.label}${step.delta > 0 ? ` · +${step.delta}g → ${step.target}g` : ""}`;
     let stepSub = "물을 부어 자동 시작하거나 [시작] 버튼으로 수동 시작";
 
-    if (phase === "armed") {
+    if (phase === "settling") {
+      stepCardClass = "step-card";
+      stepBadge = "안정화 중";
+      stepMain = `첫 단계: ${step.label}${step.delta > 0 ? ` (+${step.delta}g)` : ""}`;
+      stepSub = "저울이 0g으로 안정되면 자동 시작 대기 상태로 전환됩니다";
+    } else if (phase === "armed") {
       stepCardClass = "step-card armed";
       stepBadge = "자동 시작 대기";
       stepMain = `첫 단계: ${step.label}${step.delta > 0 ? ` (+${step.delta}g)` : ""}`;
@@ -773,7 +778,7 @@ export class TimerPage extends SignalWatcher(LitElement) {
 
           <div class="pour-controls">
             <button type="button" class="pour-ctrl-btn" @click="${tareAndArmPour}">
-              ${phase === "armed" ? "영점✓" : "영점"}
+              ${phase === "armed" ? "영점✓" : phase === "settling" ? "안정화..." : "영점"}
             </button>
             <button
               type="button"

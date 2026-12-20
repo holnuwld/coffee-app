@@ -199,6 +199,27 @@ describe("FlowRateEstimator", () => {
     estimator.reset();
     expect(estimator.push(1100, 5.0)).toBe(0);
   });
+
+  it("resets history on sudden tare drops so immediate pouring reports positive flow", () => {
+    const estimator = new FlowRateEstimator(600);
+    expect(estimator.push(0, 15.2)).toBe(0);
+    expect(estimator.push(200, 15.2)).toBe(0);
+    // Sudden tare drop resets sliding window instead of computing negative flow
+    expect(estimator.push(400, 0.0)).toBe(0);
+    // Next pouring sample 200ms later computes positive flow (2.0g / 0.2s = 10 g/s)
+    expect(estimator.push(600, 2.0)).toBe(10);
+  });
+
+  it("resets history on dripper lift and place-back spikes", () => {
+    const estimator = new FlowRateEstimator(600);
+    expect(estimator.push(0, 0.0)).toBe(0);
+    expect(estimator.push(200, 0.0)).toBe(0);
+    // Lifting dripper drops weight sharply
+    expect(estimator.push(400, -120.0)).toBe(0);
+    // Placing dripper back jumps sharply (> 15g and > 30 g/s)
+    expect(estimator.push(700, 0.0)).toBe(0);
+    expect(estimator.push(900, 0.0)).toBe(0);
+  });
 });
 
 describe("FelicitaScaleConnection", () => {

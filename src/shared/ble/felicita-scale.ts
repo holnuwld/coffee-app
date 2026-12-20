@@ -163,6 +163,22 @@ export class FlowRateEstimator {
   }
 
   push(timestampMs: number, weightGrams: number): number {
+    if (this.samples.length > 0) {
+      const lastPrev = this.samples[this.samples.length - 1];
+      const dtStepMs = timestampMs - lastPrev.timestampMs;
+      const stepDelta = weightGrams - lastPrev.weightGrams;
+      const stepRateGps = (stepDelta / Math.max(1, dtStepMs)) * 1000;
+      // Clear history on discontinuous jumps (tare, dripper lift/place-back, hard impact, or stale gap).
+      if (
+        dtStepMs < 0 ||
+        dtStepMs > this.windowMs * 2 ||
+        stepDelta <= -2.0 ||
+        (stepDelta >= 15.0 && stepRateGps > 30)
+      ) {
+        this.samples.length = 0;
+      }
+    }
+
     this.samples.push({ timestampMs, weightGrams });
 
     const cutoff = timestampMs - this.windowMs;

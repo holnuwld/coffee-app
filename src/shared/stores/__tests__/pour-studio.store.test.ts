@@ -29,7 +29,9 @@ import {
   pourElapsedSecondsSignal,
   pourFinalWeightSignal,
   pourPhaseSignal,
+  pourSamplesSignal,
   processScaleWeightForPour,
+  resetPourSession,
   savePourBrewLog,
   setLastGrindIndex,
   setPourActualDose,
@@ -146,7 +148,7 @@ describe("my-recipes.data & pour-studio.store", () => {
     ]);
   });
 
-  it("arms automatically at 0.0g and starts timer when water pour >= 1.5g is detected", () => {
+  it("starts idle on session open and arms only after Tare settles, then triggers on sustained pour", async () => {
     const recipe = MY_RECIPES[0];
     startPourSession(recipe, {
       bean: "에티오피아 워시드",
@@ -158,14 +160,37 @@ describe("my-recipes.data & pour-studio.store", () => {
     });
 
     expect(activePourRecipeSignal.value?.id).toBe(recipe.id);
-    expect(pourPhaseSignal.value).toBe("armed");
+    expect(pourPhaseSignal.value).toBe("idle");
     expect(window.location.pathname).toBe("/timer");
 
-    processScaleWeightForPour(0.4, 0.2, 1000);
+    // Bean dosing before Tare never starts the timer
+    processScaleWeightForPour(15.2, 5.0, 500);
+    processScaleWeightForPour(15.2, 0.0, 900);
+    expect(pourPhaseSignal.value).toBe("idle");
+
+    // Tare enters settling and only arms once zeroed and stable for 400ms
+    await tareAndArmPour();
+    expect(pourPhaseSignal.value).toBe("settling");
+    // Stale pre-tare packet must not trigger start or arming
+    processScaleWeightForPour(15.2, 0.0, 1000);
+    expect(pourPhaseSignal.value).toBe("settling");
+
+    processScaleWeightForPour(0.0, 0.0, 1100);
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(0.0, 0.0, 1300);
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(0.0, 0.0, 1500);
     expect(pourPhaseSignal.value).toBe("armed");
 
-    processScaleWeightForPour(2.0, 2.5, 1500);
+    // Gentle real water pour (~3 g/s) triggers after >= 500ms sustained rise and backdates samples to t=0
+    processScaleWeightForPour(0.5, 2.5, 2000);
+    expect(pourPhaseSignal.value).toBe("armed");
+    processScaleWeightForPour(1.3, 3.0, 2250);
+    expect(pourPhaseSignal.value).toBe("armed");
+    processScaleWeightForPour(2.1, 3.2, 2500);
     expect(pourPhaseSignal.value).toBe("running");
+    expect(pourSamplesSignal.value[0]?.t).toBe(0);
+    expect(pourSamplesSignal.value[pourSamplesSignal.value.length - 1]?.t).toBeCloseTo(0.5, 2);
   });
 
   it("detects physical scale Tare (15g -> 0g) and resets accidental start within 3 seconds", () => {
@@ -179,17 +204,132 @@ describe("my-recipes.data & pour-studio.store", () => {
       filter: "T-90",
     });
 
-    // Accidental bean-drop triggers start, then physical Tare resets back to armed
-    processScaleWeightForPour(15.0, 4.0, 1000);
+    // Accidental start (manual or otherwise), then physical Tare resets back to settling -> armed
+    processScaleWeightForPour(15.0, 0.0, 1000);
+    startPourTimerManual();
     expect(pourPhaseSignal.value).toBe("running");
 
     pourElapsedSecondsSignal.value = 1;
     processScaleWeightForPour(0.0, 0.0, 2000);
-    expect(pourPhaseSignal.value).toBe("armed");
+    expect(pourPhaseSignal.value).toBe("settling");
     expect(pourElapsedSecondsSignal.value).toBe(0);
 
-    // Subsequent pour starts cleanly
-    processScaleWeightForPour(3.2, 3.0, 3000);
+    processScaleWeightForPour(0.0, 0.0, 2400);
+    expect(pourPhaseSignal.value).toBe("armed");
+
+    // Subsequent sustained pour (~10 g/s) starts cleanly
+    processScaleWeightForPour(1.0, 6.0, 3000);
+    processScaleWeightForPour(3.5, 10.0, 3250);
+    processScaleWeightForPour(6.0, 10.0, 3500);
+    expect(pourPhaseSignal.value).toBe("running");
+  });
+
+  it("preserves captured coffee dose and scaled water targets on resetPourSession", async () => {
+    const recipe = MY_RECIPES[0]; // 15g -> 250g
+    startPourSession(recipe, {
+      bean: "에티오피아 워시드",
+      waterTemp: 94,
+      grinderId: "ode1-ssp",
+      grindIndex: 18,
+      dripper: "하리오 네오",
+      filter: "T-90",
+    });
+
+    latestScaleReadingSignal.value = {
+      timeMs: 1000,
+      weightGrams: 15.6,
+      flowRateGramsPerSecond: 0,
+      batteryPercent: 90,
+    };
+    processScaleWeightForPour(15.6, 0.0, 1000);
+    processScaleWeightForPour(15.6, 0.0, 1200);
+    expect(await applyCurrentWeightAsDoseAndTare()).toBe(true);
+    expect(pourActualDoseSignal.value).toBe(15.6);
+    expect(effectivePourRecipeSignal.value?.water).toBe(260);
+
+    startPourTimerManual();
+    pourElapsedSecondsSignal.value = 12;
+    latestScaleReadingSignal.value = {
+      timeMs: 13000,
+      weightGrams: 0.0,
+      flowRateGramsPerSecond: 0,
+      batteryPercent: 90,
+    };
+
+    resetPourSession();
+    expect(pourElapsedSecondsSignal.value).toBe(0);
+    expect(pourFinalWeightSignal.value).toBe(0);
+    expect(pourSamplesSignal.value).toEqual([]);
+    expect(pourPhaseSignal.value).toBe("settling");
+    // Dose and scaled targets MUST be preserved across reset
+    expect(pourActualDoseSignal.value).toBe(15.6);
+    expect(effectivePourRecipeSignal.value?.water).toBe(260);
+    expect(effectivePourRecipeSignal.value?.steps[0].target).toBe(52);
+  });
+
+  it("ignores dripper lift/place-back bounce, repeated taps, hard slaps, and static weight while armed", async () => {
+    const recipe = MY_RECIPES[0];
+    startPourSession(recipe, {
+      bean: "에티오피아 워시드",
+      waterTemp: 94,
+      grinderId: "ode1-ssp",
+      grindIndex: 18,
+      dripper: "하리오 네오",
+      filter: "T-90",
+    });
+
+    // Arm cleanly via Tare + 400ms settle
+    await tareAndArmPour();
+    processScaleWeightForPour(0.0, 0.0, 1000);
+    processScaleWeightForPour(0.0, 0.0, 1450);
+    expect(pourPhaseSignal.value).toBe("armed");
+
+    // 1. Lifting dripper (-120g) locks out auto-start and re-arms only after 800ms settle
+    processScaleWeightForPour(-120.0, -200.0, 2000);
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(8.0, 250.0, 2200); // landing bounce
+    processScaleWeightForPour(0.0, -40.0, 2400);
+    processScaleWeightForPour(0.0, 0.0, 2600);
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(0.0, 0.0, 3100); // only 500ms since stable
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(0.0, 0.0, 3450); // >= 800ms since stable at 2600
+    expect(pourPhaseSignal.value).toBe("armed");
+
+    // 2. Repeated bed-leveling taps (0 -> 10 -> 0 -> 8 -> 0) never trigger start
+    // (dropping back from 10g/8g to 0g safely re-enters settling before re-arming)
+    processScaleWeightForPour(10.0, 25.0, 4000);
+    expect(pourPhaseSignal.value).not.toBe("running");
+    processScaleWeightForPour(0.0, -20.0, 4200);
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(8.0, 20.0, 4400);
+    expect(pourPhaseSignal.value).not.toBe("running");
+    processScaleWeightForPour(0.0, -16.0, 4600);
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(0.0, 0.0, 5050); // >= 400ms settle
+    expect(pourPhaseSignal.value).toBe("armed");
+
+    // 3. Hard slap (> 15g single step) enters disturbance settling
+    processScaleWeightForPour(25.0, 60.0, 5200);
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(0.0, 0.0, 5400);
+    processScaleWeightForPour(0.0, 0.0, 5600);
+    processScaleWeightForPour(0.0, 0.0, 6250); // >= 600ms disturbance settle
+    expect(pourPhaseSignal.value).toBe("armed");
+
+    // 4. Static 4g finger rest (no rise after initial sample) never triggers start
+    processScaleWeightForPour(4.0, 0.0, 6500);
+    processScaleWeightForPour(4.0, 0.0, 6800);
+    processScaleWeightForPour(4.0, 0.0, 7100);
+    expect(pourPhaseSignal.value).toBe("armed");
+
+    // Drop back to zero, re-settle, and verify a real pour still triggers
+    processScaleWeightForPour(0.0, 0.0, 7500);
+    processScaleWeightForPour(0.0, 0.0, 7950);
+    expect(pourPhaseSignal.value).toBe("armed");
+    processScaleWeightForPour(0.8, 3.0, 8500);
+    processScaleWeightForPour(2.0, 4.5, 8750);
+    processScaleWeightForPour(3.2, 4.8, 9000);
     expect(pourPhaseSignal.value).toBe("running");
   });
 
@@ -280,6 +420,8 @@ describe("my-recipes.data & pour-studio.store", () => {
     processScaleWeightForPour(0.0, 0.0, 1400);
     expect(pourActualDoseSignal.value).toBeNull();
     expect(effectivePourRecipeSignal.value?.water).toBe(250);
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(0.0, 0.0, 1850);
     expect(pourPhaseSignal.value).toBe("armed");
 
     // Regular in-app Tare MUST NOT auto-change dose either
@@ -302,7 +444,7 @@ describe("my-recipes.data & pour-studio.store", () => {
     };
     expect(await applyCurrentWeightAsDoseAndTare()).toBe(false);
 
-    // Explicit button with 15.6g scales targets to 260g and arms auto-start
+    // Explicit button with 15.6g scales targets to 260g and enters settling before arming
     latestScaleReadingSignal.value = {
       timeMs: 3000,
       weightGrams: 15.6,
@@ -314,6 +456,12 @@ describe("my-recipes.data & pour-studio.store", () => {
     expect(pourActualDoseSignal.value).toBe(15.6);
     expect(effectivePourRecipeSignal.value?.water).toBe(260);
     expect(effectivePourRecipeSignal.value?.steps[0].target).toBe(52);
+    expect(pourPhaseSignal.value).toBe("settling");
+    // Stale pre-tare packet right after Tare must NOT start timer
+    processScaleWeightForPour(15.6, 0.0, 3300);
+    expect(pourPhaseSignal.value).toBe("settling");
+    processScaleWeightForPour(0.0, 0.0, 3400);
+    processScaleWeightForPour(0.0, 0.0, 3850);
     expect(pourPhaseSignal.value).toBe("armed");
 
     // Explicit button also allows scaling far outside +-40% (e.g. 15g -> 24g)

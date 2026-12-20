@@ -17,7 +17,7 @@ import { tareActiveScale } from "./device-connection.store";
 import { persistentSignal } from "./persistent-signal";
 import { latestScaleReadingSignal } from "./telemetry.store";
 
-export type PourSessionPhase = "idle" | "armed" | "running" | "stopped";
+export type PourSessionPhase = "idle" | "settling" | "armed" | "running" | "stopped";
 
 export interface IPourChartSample {
   /** Elapsed seconds since auto-start. */
@@ -121,11 +121,64 @@ const MAX_POUR_SAMPLES = 600;
 const PRE_TARE_WINDOW_MS = 2500;
 const MAX_PRE_TARE_SAMPLES = 30;
 
+const TARE_SETTLE_MS = 400;
+const LIFT_SETTLE_MS = 800;
+const DISTURBANCE_SETTLE_MS = 600;
+const POUR_MIN_CANDIDATE_DELTA_G = 0.4;
+const POUR_MIN_START_DELTA_G = 2.0;
+const POUR_MIN_RISE_G = 1.0;
+const POUR_MIN_DURATION_MS = 500;
+const POUR_MIN_SAMPLES = 3;
+const POUR_MIN_FLOW_GPS = 1.0;
+const POUR_MAX_FLOW_GPS = 25.0;
+const POUR_BACKTRACK_TOL_G = 0.3;
+const LIFT_WEIGHT_THRESHOLD_G = -2.0;
+const IMPACT_STEP_DELTA_G = 15.0;
+
+type PendingArmMode = "after-tare" | "after-lift" | "after-disturbance" | null;
+
+interface IPourCandidateSample {
+  t: number;
+  w: number;
+  f: number;
+}
+
+interface IPourCandidate {
+  startMs: number;
+  firstWeight: number;
+  peakWeight: number;
+  samples: IPourCandidateSample[];
+}
+
 let armedBaseWeight = 0;
 let prevWeightGrams = 0;
 let brewStartedAtMs = 0;
+let brewSampleOriginMs = 0;
+let pendingArmMode: PendingArmMode = null;
+let zeroStableSinceMs: number | null = null;
+let pourCandidate: IPourCandidate | null = null;
 let elapsedInterval: ReturnType<typeof setInterval> | null = null;
 let recentPreTareWeights: Array<{ t: number; w: number }> = [];
+
+const getSettleCriteria = (
+  mode: Exclude<PendingArmMode, null>,
+): { settleMs: number; zeroTol: number; stabilityTol: number } => {
+  if (mode === "after-lift") {
+    return { settleMs: LIFT_SETTLE_MS, zeroTol: 0.5, stabilityTol: 0.3 };
+  }
+  if (mode === "after-disturbance") {
+    return { settleMs: DISTURBANCE_SETTLE_MS, zeroTol: 0.5, stabilityTol: 0.3 };
+  }
+  return { settleMs: TARE_SETTLE_MS, zeroTol: 0.3, stabilityTol: 0.25 };
+};
+
+const enterSettling = (mode: Exclude<PendingArmMode, null>, stableAtMs: number | null = null): void => {
+  pendingArmMode = mode;
+  zeroStableSinceMs = stableAtMs;
+  pourCandidate = null;
+  armedBaseWeight = 0;
+  pourPhaseSignal.value = "settling";
+};
 
 const resolvePreTareWeight = (fallbackWeight: number): number => {
   // Scan backwards for a settled plateau to ignore brief button-press spikes right before Tare.
@@ -161,12 +214,25 @@ const clearElapsedInterval = (): void => {
   }
 };
 
-const startPourTimerAt = (nowMs: number, weightGrams: number, flowRate: number): void => {
+const startPourTimerAt = (
+  startedAtMs: number,
+  currentNowMs: number,
+  initialSamples: IPourCandidateSample[],
+): void => {
   if (pourPhaseSignal.peek() === "running") return;
+  const backdateOffsetMs = Math.max(0, currentNowMs - startedAtMs);
+  pendingArmMode = null;
+  zeroStableSinceMs = null;
+  pourCandidate = null;
   pourPhaseSignal.value = "running";
-  brewStartedAtMs = nowMs;
-  pourElapsedSecondsSignal.value = 0;
-  pourSamplesSignal.value = [{ t: 0, w: weightGrams, f: Math.max(0, flowRate) }];
+  brewStartedAtMs = Date.now() - backdateOffsetMs;
+  brewSampleOriginMs = startedAtMs;
+  pourElapsedSecondsSignal.value = Math.max(0, Math.floor(backdateOffsetMs / 1000));
+  pourSamplesSignal.value = initialSamples.map((sample) => ({
+    t: Math.max(0, (sample.t - startedAtMs) / 1000),
+    w: sample.w,
+    f: Math.max(0, sample.f),
+  }));
 
   clearElapsedInterval();
   elapsedInterval = setInterval(() => {
@@ -177,20 +243,24 @@ const startPourTimerAt = (nowMs: number, weightGrams: number, flowRate: number):
 export const startPourTimerManual = (): void => {
   if (!activePourRecipeSignal.value || pourPhaseSignal.value === "running") return;
   const latest = latestScaleReadingSignal.value;
-  startPourTimerAt(
-    Date.now(),
-    latest?.weightGrams ?? 0,
-    latest?.flowRateGramsPerSecond ?? 0,
-  );
+  const now = Date.now();
+  startPourTimerAt(now, now, [
+    {
+      t: now,
+      w: latest?.weightGrams ?? 0,
+      f: Math.max(0, latest?.flowRateGramsPerSecond ?? 0),
+    },
+  ]);
 };
 
 /**
  * Pure-ish scale reading processor exported for deterministic unit tests.
  * Handles:
- * 1. Physical Tare detection (weight drops from >= 2g to <= 0.3g) -> arms auto-start,
- *    or resets an accidental bean-drop start within the first 3 seconds.
- * 2. Auto-start on water pour while armed (>= 1.5g delta, or flow >= 1.0 g/s with >= 1.0g delta).
- * 3. Chart sample recording while running.
+ * 1. Physical Tare detection (weight drops from >= 2g to <= 0.3g) -> enters settling phase
+ *    and resets an accidental start within the first 3 seconds.
+ * 2. Settling guard after Tare, dripper lift/place-back, or hard impact before arming.
+ * 3. Sustained monotonic water pour detection while armed (backdating start to initial rise).
+ * 4. Chart sample recording while running.
  */
 export const processScaleWeightForPour = (
   weightGrams: number,
@@ -209,23 +279,28 @@ export const processScaleWeightForPour = (
   }
 
   const prev = prevWeightGrams;
+  const stepDelta = weightGrams - prev;
   prevWeightGrams = weightGrams;
 
-  // Detect physical Tare on the scale — only arms auto-start (never alters coffee dose automatically).
-  if (prev >= 2.0 && Math.abs(weightGrams) <= 0.3) {
-    if (phase === "idle" || phase === "armed") {
+  // Detect physical Tare on the scale — only enters settling (never alters coffee dose automatically).
+  // Do not downgrade an active lift/disturbance lockout back to the shorter tare settle window on landing bounce.
+  if (
+    prev >= 2.0 &&
+    Math.abs(weightGrams) <= 0.3 &&
+    pendingArmMode !== "after-lift" &&
+    pendingArmMode !== "after-disturbance"
+  ) {
+    if (phase === "idle" || phase === "settling" || phase === "armed") {
       recentPreTareWeights = [];
-      pourPhaseSignal.value = "armed";
-      armedBaseWeight = 0;
+      enterSettling("after-tare", nowMs);
       return;
     }
     if (phase === "running" && pourElapsedSecondsSignal.peek() <= 3) {
       recentPreTareWeights = [];
       clearElapsedInterval();
-      pourPhaseSignal.value = "armed";
-      armedBaseWeight = 0;
       pourElapsedSecondsSignal.value = 0;
       pourSamplesSignal.value = [];
+      enterSettling("after-tare", nowMs);
       return;
     }
   }
@@ -240,16 +315,86 @@ export const processScaleWeightForPour = (
     }
   }
 
+  if (pendingArmMode !== null) {
+    const { settleMs, zeroTol, stabilityTol } = getSettleCriteria(pendingArmMode);
+    if (Math.abs(weightGrams) <= zeroTol && Math.abs(stepDelta) <= stabilityTol) {
+      if (zeroStableSinceMs === null) {
+        zeroStableSinceMs = nowMs;
+      } else if (nowMs - zeroStableSinceMs >= settleMs) {
+        pendingArmMode = null;
+        zeroStableSinceMs = null;
+        pourCandidate = null;
+        armedBaseWeight = weightGrams;
+        pourPhaseSignal.value = "armed";
+      }
+    } else {
+      zeroStableSinceMs = null;
+    }
+    return;
+  }
+
   if (pourPhaseSignal.peek() === "armed") {
-    const delta = weightGrams - armedBaseWeight;
-    if (delta >= 1.5 || (flowRate >= 1.0 && delta >= 1.0)) {
-      startPourTimerAt(nowMs, weightGrams, flowRate);
+    // Lift guard: lifting the dripper drops weight sharply below zero.
+    if (weightGrams <= LIFT_WEIGHT_THRESHOLD_G) {
+      enterSettling("after-lift", null);
       return;
     }
+    // Hard impact guard: placing the dripper back or slapping the scale causes a large single-step jump.
+    if (stepDelta > IMPACT_STEP_DELTA_G) {
+      enterSettling("after-disturbance", null);
+      return;
+    }
+
+    const delta = weightGrams - armedBaseWeight;
+    if (pourCandidate === null) {
+      if (delta >= POUR_MIN_CANDIDATE_DELTA_G) {
+        pourCandidate = {
+          startMs: nowMs,
+          firstWeight: weightGrams,
+          peakWeight: weightGrams,
+          samples: [{ t: nowMs, w: weightGrams, f: Math.max(0, flowRate) }],
+        };
+      }
+      return;
+    }
+
+    // Reject bed-leveling taps and landing bounce if weight falls back below zero threshold or dips off peak.
+    if (
+      delta < POUR_MIN_CANDIDATE_DELTA_G ||
+      weightGrams < pourCandidate.peakWeight - POUR_BACKTRACK_TOL_G
+    ) {
+      pourCandidate = null;
+      return;
+    }
+
+    pourCandidate.peakWeight = Math.max(pourCandidate.peakWeight, weightGrams);
+    pourCandidate.samples.push({ t: nowMs, w: weightGrams, f: Math.max(0, flowRate) });
+
+    const durationMs = nowMs - pourCandidate.startMs;
+    const rise = weightGrams - pourCandidate.firstWeight;
+    const avgFlow = durationMs > 0 ? (rise / durationMs) * 1000 : 0;
+
+    if (durationMs >= POUR_MIN_DURATION_MS && pourCandidate.samples.length >= POUR_MIN_SAMPLES) {
+      if (avgFlow > POUR_MAX_FLOW_GPS) {
+        enterSettling("after-disturbance", null);
+        return;
+      }
+      if (
+        delta >= POUR_MIN_START_DELTA_G &&
+        rise >= POUR_MIN_RISE_G &&
+        avgFlow >= POUR_MIN_FLOW_GPS &&
+        avgFlow <= POUR_MAX_FLOW_GPS
+      ) {
+        const candidate = pourCandidate;
+        startPourTimerAt(candidate.startMs, nowMs, candidate.samples);
+        return;
+      }
+    }
+    return;
   }
 
   if (pourPhaseSignal.peek() === "running") {
-    const t = Math.max(0, (nowMs - brewStartedAtMs) / 1000);
+    const t = Math.max(0, (nowMs - brewSampleOriginMs) / 1000);
     const next = [...pourSamplesSignal.peek(), { t, w: weightGrams, f: Math.max(0, flowRate) }];
     pourSamplesSignal.value = next.slice(-MAX_POUR_SAMPLES);
   }
@@ -307,13 +452,11 @@ export const startPourSession = (recipe: IMyBrewRecipe, setup: IBrewSetupDraft):
 
   const currentWeight = latestScaleReadingSignal.value?.weightGrams ?? 0;
   prevWeightGrams = currentWeight;
-  if (Math.abs(currentWeight) <= 0.5) {
-    pourPhaseSignal.value = "armed";
-    armedBaseWeight = currentWeight;
-  } else {
-    pourPhaseSignal.value = "idle";
-    armedBaseWeight = 0;
-  }
+  pendingArmMode = null;
+  zeroStableSinceMs = null;
+  pourCandidate = null;
+  armedBaseWeight = 0;
+  pourPhaseSignal.value = "idle";
 
   navigateTo("/timer");
 };
@@ -321,16 +464,14 @@ export const startPourSession = (recipe: IMyBrewRecipe, setup: IBrewSetupDraft):
 export const tareAndArmPour = async (): Promise<void> => {
   await tareActiveScale();
   recentPreTareWeights = [];
-  armedBaseWeight = 0;
-  prevWeightGrams = 0;
   if (pourPhaseSignal.peek() !== "running") {
-    pourPhaseSignal.value = "armed";
+    enterSettling("after-tare", null);
   }
 };
 
 /**
  * Option C explicit dose capture: applies the current settled scale weight as actual coffee dose
- * (scaling brew-ratio water targets proportionally), then tares and arms the scale.
+ * (scaling brew-ratio water targets proportionally), then tares and enters settling before arming.
  */
 export const applyCurrentWeightAsDoseAndTare = async (): Promise<boolean> => {
   const phase = pourPhaseSignal.peek();
@@ -345,11 +486,9 @@ export const applyCurrentWeightAsDoseAndTare = async (): Promise<boolean> => {
   await tareActiveScale();
   clearElapsedInterval();
   recentPreTareWeights = [];
-  armedBaseWeight = 0;
-  prevWeightGrams = 0;
   pourElapsedSecondsSignal.value = 0;
   pourSamplesSignal.value = [];
-  pourPhaseSignal.value = "armed";
+  enterSettling("after-tare", null);
   return true;
 };
 
@@ -357,19 +496,20 @@ export const resetPourSession = (): void => {
   clearElapsedInterval();
   pourElapsedSecondsSignal.value = 0;
   pourFinalWeightSignal.value = 0;
-  pourActualDoseSignal.value = null;
   recentPreTareWeights = [];
   pourSamplesSignal.value = [];
   finishSheetOpenSignal.value = false;
+  pourCandidate = null;
 
   const currentWeight = latestScaleReadingSignal.value?.weightGrams ?? 0;
   prevWeightGrams = currentWeight;
   if (Math.abs(currentWeight) <= 0.5) {
-    pourPhaseSignal.value = "armed";
-    armedBaseWeight = currentWeight;
+    enterSettling("after-tare", null);
   } else {
-    pourPhaseSignal.value = "idle";
+    pendingArmMode = null;
+    zeroStableSinceMs = null;
     armedBaseWeight = 0;
+    pourPhaseSignal.value = "idle";
   }
 };
 
@@ -378,6 +518,10 @@ export const exitPourSession = (): void => {
   activePourRecipeSignal.value = null;
   activePourSetupSignal.value = null;
   finishSheetOpenSignal.value = false;
+  pendingArmMode = null;
+  zeroStableSinceMs = null;
+  pourCandidate = null;
+  brewSampleOriginMs = 0;
   pourPhaseSignal.value = "idle";
   pourElapsedSecondsSignal.value = 0;
   pourFinalWeightSignal.value = 0;
@@ -446,6 +590,10 @@ export const savePourBrewLog = (input: ISavePourBrewInput): IMyBrewLog | null =>
   activePourRecipeSignal.value = null;
   activePourSetupSignal.value = null;
   finishSheetOpenSignal.value = false;
+  pendingArmMode = null;
+  zeroStableSinceMs = null;
+  pourCandidate = null;
+  brewSampleOriginMs = 0;
   pourPhaseSignal.value = "idle";
   pourElapsedSecondsSignal.value = 0;
   pourFinalWeightSignal.value = 0;
@@ -485,6 +633,10 @@ export const __resetPourStudioForTests = (): void => {
   armedBaseWeight = 0;
   prevWeightGrams = 0;
   brewStartedAtMs = 0;
+  brewSampleOriginMs = 0;
+  pendingArmMode = null;
+  zeroStableSinceMs = null;
+  pourCandidate = null;
   recentPreTareWeights = [];
   activePourRecipeSignal.value = null;
   activePourSetupSignal.value = null;
