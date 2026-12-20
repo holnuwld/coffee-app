@@ -4,6 +4,11 @@ import { registerSW } from "virtual:pwa-register";
 type ServiceWorkerUpdater = (reloadPage?: boolean) => Promise<void>;
 
 let updateServiceWorker: ServiceWorkerUpdater | null = null;
+let swRegistration: ServiceWorkerRegistration | null = null;
+let visibilityListenerAttached = false;
+let lastUpdateCheckMs = 0;
+
+const UPDATE_CHECK_THROTTLE_MS = 30_000;
 
 /** True once a new service worker has installed and is waiting to activate. Drives `brew-update-prompt`. */
 export const needsRefreshSignal = signal(false);
@@ -36,17 +41,31 @@ export const isOfflineReadySignal = signal(Boolean(navigator.serviceWorker?.cont
 export const registerServiceWorker = (): void => {
   updateServiceWorker = registerSW({
     immediate: true,
+    onRegisteredSW(_swUrl, registration) {
+      swRegistration = registration ?? null;
+    },
     onNeedRefresh() {
       needsRefreshSignal.value = true;
     },
     onOfflineReady() {
       isOfflineReadySignal.value = true;
-      console.info("[BrewMe] Ready to work offline.");
+      console.info("[Brewing Station] Ready to work offline.");
     },
     onRegisterError(error) {
-      console.error("[BrewMe] Service worker registration failed.", error);
+      console.error("[Brewing Station] Service worker registration failed.", error);
     },
   });
+
+  if (!visibilityListenerAttached && typeof document !== "undefined") {
+    visibilityListenerAttached = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible" || !swRegistration) return;
+      const now = Date.now();
+      if (now - lastUpdateCheckMs < UPDATE_CHECK_THROTTLE_MS) return;
+      lastUpdateCheckMs = now;
+      swRegistration.update().catch(() => {});
+    });
+  }
 };
 
 /**
@@ -67,19 +86,27 @@ export const dismissUpdatePrompt = (): void => {
 };
 
 /**
- * Manual fallback for the Settings screen's "Refresh app" button, for the
- * rare case a new version hasn't been detected yet (e.g. the tab's been
- * open for a long time and hasn't re-checked). Forces a check for a new
- * service worker version - which activates and reloads if one is found -
- * and always reloads the page regardless, so the button feels like it did
- * something even when there was nothing new to fetch.
+ * Forces an immediate update for installed PWAs by unregistering stale service
+ * workers and clearing Cache Storage (never touches IndexedDB or localStorage),
+ * then reloading so the latest build is fetched right away.
+ * Returns `false` when offline so caches are never cleared without network access.
  */
-export const refreshApp = async (): Promise<void> => {
-  try {
-    if (updateServiceWorker) {
-      await updateServiceWorker(true);
-    }
-  } finally {
-    window.location.reload();
+export const refreshApp = async (): Promise<boolean> => {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return false;
   }
+  try {
+    if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map((reg) => reg.unregister()));
+    }
+    if (typeof window !== "undefined" && "caches" in window) {
+      const keys = await window.caches.keys();
+      await Promise.all(keys.map((key) => window.caches.delete(key)));
+    }
+  } catch {
+    // Fall through to reload even if cache cleanup fails partially.
+  }
+  window.location.reload();
+  return true;
 };

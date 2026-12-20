@@ -549,21 +549,25 @@ export const TimerPageStyles = css`
   .hud-weight-wrap {
     display: flex;
     align-items: baseline;
-    gap: 5px;
+    gap: 4px;
+    white-space: nowrap;
+    min-width: 0;
   }
 
   .hud-weight {
-    font-size: 46px;
+    font-size: clamp(36px, 10.5vw, 45px);
     font-weight: 800;
     letter-spacing: -0.04em;
     line-height: 0.95;
-    color: var(--brew-color-on-surface);
+    color: #2563eb;
   }
 
   .hud-target {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--brew-color-outline);
+    font-size: clamp(24px, 7vw, 30px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--brew-color-on-surface);
   }
 
   .hud-side {
@@ -571,6 +575,8 @@ export const TimerPageStyles = css`
     flex-direction: column;
     align-items: flex-end;
     gap: 4px;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .hud-side-row {
@@ -741,12 +747,47 @@ export const TimerPageStyles = css`
   .pour-timeline-row {
     display: grid;
     grid-template-columns: 44px 1fr auto;
-    align-items: center;
+    align-items: start;
     gap: 10px;
     padding: 8px 10px;
     border-radius: 10px;
     font-size: 13px;
     font-variant-numeric: tabular-nums;
+  }
+
+  .pour-timeline-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .pour-timeline-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: inherit;
+  }
+
+  .pour-timeline-note {
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--brew-color-on-surface-variant);
+  }
+
+  .pour-timeline-row.done .pour-timeline-note {
+    color: var(--brew-color-outline);
+  }
+
+  .pour-timeline-weight {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--brew-color-on-surface);
+    white-space: nowrap;
+  }
+
+  .pour-timeline-row.done .pour-timeline-weight {
+    color: var(--brew-color-outline);
   }
 
   .pour-timeline-row.active {

@@ -731,7 +731,7 @@ export class TimerPage extends SignalWatcher(LitElement) {
             <div class="hud-metrics-top">
               <div class="hud-weight-wrap">
                 <span class="hud-weight">${weight.toFixed(1)}</span>
-                <span class="hud-target">/ ${step.target} g</span>
+                <span class="hud-target">/ ${step.target}g</span>
               </div>
               <div class="hud-side">
                 <div class="hud-side-row">
@@ -822,7 +822,12 @@ export class TimerPage extends SignalWatcher(LitElement) {
               return html`
                 <div class="pour-timeline-row ${cls}">
                   <span class="pour-timeline-time">${this._formatMmSs(s.time)}</span>
-                  <span>${mark}${s.label}</span>
+                  <div class="pour-timeline-main">
+                    <span class="pour-timeline-label">
+                      ${mark}${s.label}${s.delta > 0 ? ` (+${s.delta}g)` : ""}
+                    </span>
+                    ${s.note ? html`<span class="pour-timeline-note">${s.note}</span>` : nothing}
+                  </div>
                   <span class="pour-timeline-weight">${s.target}g</span>
                 </div>
               `;

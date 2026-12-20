@@ -11,6 +11,7 @@ import {
 } from "../../shared/stores/pour-studio.store";
 import { responsiveScreenStyles } from "../../shared/styles/responsive.styles";
 import { exportAppData, importAppData } from "../../shared/utilities/export-data.utility";
+import { refreshApp } from "../../shared/utilities/register-service-worker.utility";
 import { MorePageStyles } from "./more-page.styles";
 
 @customElement("more-page")
@@ -20,6 +21,8 @@ export class MorePage extends SignalWatcher(LitElement) {
   @state() private _statusText = "";
   @state() private _statusError = false;
   @state() private _pendingImportFile: File | null = null;
+  @state() private _updatingApp = false;
+  @state() private _updateStatus = "";
 
   @query("input[type='file']") private _fileInput!: HTMLInputElement;
 
@@ -76,6 +79,22 @@ export class MorePage extends SignalWatcher(LitElement) {
     } catch {
       this._showStatus("파일을 읽을 수 없습니다. 백업 JSON 파일인지 확인해주세요.", true);
       this._pendingImportFile = null;
+    }
+  };
+
+  private _onUpdateApp = async (): Promise<void> => {
+    if (this._updatingApp) return;
+    this._updatingApp = true;
+    this._updateStatus = "";
+    try {
+      const ok = await refreshApp();
+      if (!ok) {
+        this._updateStatus = "오프라인 상태입니다. 인터넷 연결 후 다시 시도해주세요.";
+        this._updatingApp = false;
+      }
+    } catch {
+      this._updateStatus = "업데이트에 실패했습니다. 잠시 후 다시 시도해주세요.";
+      this._updatingApp = false;
     }
   };
 
@@ -161,6 +180,27 @@ export class MorePage extends SignalWatcher(LitElement) {
                 ? html`<p class="status-text ${this._statusError ? "error" : ""}">
                     ${this._statusText}
                   </p>`
+                : nothing
+            }
+          </section>
+
+          <section class="backup-card">
+            <h2 class="card-title">앱 업데이트</h2>
+            <p class="card-desc">
+              홈 화면에 설치된 앱은 오프라인 캐시를 사용하므로, 최신 변경사항이 바로 보이지 않을 때
+              아래 버튼으로 즉시 반영할 수 있습니다. (저장된 기록과 설정은 유지됩니다)
+            </p>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              ?disabled="${this._updatingApp}"
+              @click="${this._onUpdateApp}"
+            >
+              ${this._updatingApp ? "업데이트 적용 중…" : "최신 버전으로 업데이트"}
+            </button>
+            ${
+              this._updateStatus
+                ? html`<p class="status-text error">${this._updateStatus}</p>`
                 : nothing
             }
           </section>
